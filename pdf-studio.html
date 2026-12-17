@@ -3830,7 +3830,7 @@ function tablet(urlCode,urlSecret){
       <i></i><span id="tsw"></span>
       <input type="range" id="tsz" min="1" max="40">
       <i></i><button id="tun">↶</button><button id="tre">↷</button>
-      <i></i><button id="tpan">✋</button><button id="tzo">－</button><button id="tzi">＋</button><button id="tpalm">🛡</button><button id="tfs">⛶</button>
+      <i></i><button id="tpan">✋</button><button id="tzo">－</button><button id="tfit">⤢</button><button id="tzi">＋</button><button id="tpalm">🛡</button><button id="tfs">⛶</button>
       <i></i><button id="tpv">›</button><span id="tnav"></span><button id="tnx">‹</button>
       <span id="tdot"></span>
     </div>
@@ -3865,6 +3865,7 @@ function tablet(urlCode,urlSecret){
   $("tun").onclick=()=>cmd({k:"undo"});$("tre").onclick=()=>cmd({k:"redo"});
   $("tpv").onclick=()=>cmd({k:"nav",d:-1});$("tnx").onclick=()=>cmd({k:"nav",d:1});
   $("tzi").onclick=()=>{zoom=Math.min(4,zoom*1.3);layout()};
+  $("tfit").onclick=()=>{zoom=1;layout();sc.scrollLeft=0};
   $("tzo").onclick=()=>{zoom=Math.max(.6,zoom/1.3);layout()};
   $("tfs").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}};
   const guard=$("tguard");
@@ -3898,7 +3899,7 @@ function tablet(urlCode,urlSecret){
   const pt=e=>{const b=pgEl.getBoundingClientRect();return[+cl((e.clientX-b.left)/b.width,0,1).toFixed(4),+cl((e.clientY-b.top)/b.height,0,1).toFixed(4)]};
   let lastSend=0;
   pgEl.addEventListener("pointerdown",e=>{
-    if(pan||!P||cur_||!okd)return;
+    if(pan||g||!P||cur_||!okd)return;
     e.preventDefault();pgEl.setPointerCapture(e.pointerId);
     const q=pt(e),id=Date.now()+"-"+rnd(6);
     if(tp.t==="e"){cur_={pid:e.pointerId,er:true,id,key:P.key,at:q};cmd({k:"erase",id,key:P.key,asp:P.h/P.w,sz:tp.sz.e,pts:[q]})}
@@ -3928,6 +3929,33 @@ function tablet(urlCode,urlSecret){
   };
   pgEl.addEventListener("pointerup",up);pgEl.addEventListener("pointercancel",up);
   root.oncontextmenu=e=>e.preventDefault();
+  /* صباعين: تكبير/تصغير + تحريك الصفحة (وانتي في وضع الكتابة) */
+  const ptrs=new Map();let g=null,gq=null,graf=0;
+  const two=()=>{const a=[...ptrs.values()];return{d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1,cx:(a[0].x+a[1].x)/2,cy:(a[0].y+a[1].y)/2}};
+  sc.addEventListener("pointerdown",e=>{
+    if(e.pointerType==="mouse")return;
+    ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(ptrs.size===2){
+      if(cur_){if(!cur_.er)cmd({k:"cancel"});cur_=null;req()}
+      const t=two(),r=pgEl.getBoundingClientRect();
+      g={d:t.d,z0:zoom,fx:(t.cx-r.left)/r.width,fy:(t.cy-r.top)/r.height};
+    }
+  });
+  sc.addEventListener("pointermove",e=>{
+    if(!ptrs.has(e.pointerId))return;
+    ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(!g||ptrs.size<2)return;
+    gq=two();
+    if(!graf)graf=requestAnimationFrame(()=>{
+      graf=0;if(!g||!gq)return;
+      zoom=cl(g.z0*gq.d/g.d,.6,4);layout();
+      const r=pgEl.getBoundingClientRect();
+      sc.scrollLeft+=r.left+g.fx*r.width-gq.cx;
+      sc.scrollTop+=r.top+g.fy*r.height-gq.cy;
+    });
+  });
+  const pend2=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2){g=null;gq=null}};
+  sc.addEventListener("pointerup",pend2);sc.addEventListener("pointercancel",pend2);
 
   function on(m){
     if(m.k==="ok"){okd=true;store.set("ps_t_secret",m.secret);show(true);wake();pend.forEach(x=>cmd(x))}
