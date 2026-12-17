@@ -309,6 +309,13 @@ html.tabmode body{display:block;padding:0;touch-action:manipulation;overflow:hid
 #tguard.on{display:flex}
 #tgh{width:100%;padding:8px 0;text-align:center;font-size:13px;font-weight:600;color:var(--ac);background:rgba(15,118,110,.16);touch-action:none}
 #tguard span{margin:auto;font-size:13px;color:var(--mu)}
+#tsc{touch-action:none}
+#tver{display:block;margin-top:14px;color:var(--mu);font-size:12px}
+#tbar button#thide{width:34px}
+#tshow{display:none;position:absolute;top:6px;right:8px;z-index:6;width:44px;height:44px;padding:0;border-radius:50%;background:var(--pn);border:1px solid var(--bd);box-shadow:0 3px 12px rgba(0,0,0,.25);justify-content:center;font-size:20px;opacity:.85}
+#tstrip{position:absolute;top:56px;bottom:0;left:0;width:48px;z-index:4;display:flex;align-items:center;justify-content:center;background:rgba(15,118,110,.08);border-inline:1px dashed var(--bd);touch-action:none;user-select:none;-webkit-user-select:none;font-size:22px;color:var(--mu)}
+#tstrip.on{background:rgba(15,118,110,.22);color:var(--ac)}
+#tlv{pointer-events:none}
 </style>
 </head>
 <body>
@@ -3781,7 +3788,11 @@ function host(){
   }
   function on(m){
     if(!m||typeof m!=="object")return;
-    if(m.k==="live"){live={key:m.key,s:m.s};paintLive()}
+    if(m.k==="live"){
+      if(!Array.isArray(m.pts)||!["p","n","m","c","h"].includes(m.t)||!/^#[0-9a-f]{6}$/i.test(m.c))return;
+      if(!live||live.id!==m.id)live={id:m.id,key:m.key,s:{t:m.t,c:m.c,w:+m.w,pts:[]}};
+      live.s.pts=live.s.pts.slice(0,+m.i||0).concat(m.pts);paintLive();
+    }
     else if(m.k==="cancel"){live=null;paintLive()}
     else if(m.k==="end"){
       live=null;
@@ -3806,7 +3817,13 @@ function host(){
     }
     else if(m.k==="undo")undo();
     else if(m.k==="redo")redo();
+    else if(m.k==="blank")newBlank();
     else if(m.k==="nav")goPage(cur+(m.d>0?1:-1),"top");
+  }
+  async function newBlank(){
+    const p=pages[cur];if(!p)return;
+    try{const pg=await getP(p),v=pg.getViewport({scale:1,rotation:(pg.rotate+p.rot*90)%360});curWH=[v.width,v.height]}catch(e){}
+    const o=np;np={...np,sz:"cur",pt:"l",pos:"a"};try{await addBlank()}finally{np=o}
   }
   // لو الصفحة اترسمت من جديد وسط خط شغال
   new MutationObserver(()=>{if(live&&!document.querySelector("#st .in .rlive"))paintLive()}).observe($("st"),{childList:true});
@@ -3814,6 +3831,7 @@ function host(){
 
 /* ---------- التابلت ---------- */
 function tablet(urlCode,urlSecret){
+  const VER="v4";
   document.documentElement.classList.add("tabmode");
   if(urlCode){
     store.set("ps_t_code",urlCode);if(urlSecret)store.set("ps_t_secret",urlSecret);
@@ -3823,51 +3841,65 @@ function tablet(urlCode,urlSecret){
   root.innerHTML=`
   <div id="tjoin"><div class="npc"><h4>📱 وصّلي التابلت</h4><p id="tst"></p>
     <input id="tcode" inputmode="numeric" maxlength="6" placeholder="الرقم اللي عالكمبيوتر">
-    <div class="npa"><button class="p" id="tgo">اتصال</button></div></div></div>
+    <div class="npa"><button class="p" id="tgo">اتصال</button></div><small id="tver"></small></div></div>
   <div id="twork">
     <div id="tbar">
       <button data-t="p" class="a">✒️</button><button data-t="n">✏️</button><button data-t="m">🖊</button><button data-t="c">🖋</button><button data-t="h">🖍</button><button data-t="e">🧽</button>
       <i></i><span id="tsw"></span>
       <input type="range" id="tsz" min="1" max="40">
       <i></i><button id="tun">↶</button><button id="tre">↷</button>
-      <i></i><button id="tpan">✋</button><button id="tzo">－</button><button id="tfit">⤢</button><button id="tzi">＋</button><button id="tpalm">🛡</button><button id="tfs">⛶</button>
+      <i></i><button id="tzo">－</button><button id="tfit">⤢</button><button id="tzi">＋</button>
+      <i></i><button id="tpalm">🛡</button><button id="tside">⇆</button><button id="tfs">⛶</button><button id="tnew">➕</button>
       <i></i><button id="tpv">›</button><span id="tnav"></span><button id="tnx">‹</button>
-      <span id="tdot"></span>
+      <button id="thide">⌃</button><span id="tdot"></span>
     </div>
-    <div id="tsc"><div id="tpg"><img id="timg" alt=""><canvas id="tch"></canvas><canvas id="tcn"></canvas></div>
+    <button id="tshow">⌄</button>
+    <div id="tsc"><div id="tpg"><img id="timg" alt=""><canvas id="tch"></canvas><canvas id="tcn"></canvas><canvas id="tlv"></canvas></div>
       <p id="tnone">افتحي ملف PDF على الكمبيوتر، أو ضيفي صفحة.</p></div>
+    <div id="tstrip"><b>⇕</b></div>
     <div id="tguard"><div id="tgh">⇕ اسحبي من هنا</div><span>سندي إيدك هنا، المنطقة دي مش بتكتب</span></div>
   </div>`;
   document.body.append(root);
-  const sc=$("tsc"),pgEl=$("tpg"),ch=$("tch"),cn=$("tcn");
+  $("tver").textContent="الإصدار "+VER;
+  const sc=$("tsc"),pgEl=$("tpg"),ch=$("tch"),cn=$("tcn"),lv=$("tlv"),strip=$("tstrip"),GUT=52;
   let peer=null,conn=null,okd=false,retry=null,stopped=false;
-  let P=null,pend=[],cur_=null,zoom=1,pan=false,outbox=[],raf=0;
+  let P=null,pend=[],cur_=null,zoom=1,outbox=[];
+  let side=store.get("ps_t_side")==="R"?"R":"L";
   let tp={t:"p",cp:"#111827",ch:"#ffeb00",sz:{p:7,n:5,m:14,c:12,h:14,e:12}};
   try{const s=JSON.parse(store.get("ps_t_pen"));if(s&&s.sz)tp=s}catch(e){}
   const savePen=()=>store.set("ps_t_pen",JSON.stringify(tp));
   const col=()=>tp.t==="h"?tp.ch:tp.cp;
   function tools(){
-    root.querySelectorAll("[data-t]").forEach(b=>b.classList.toggle("a",!pan&&b.dataset.t===tp.t));
-    $("tpan").classList.toggle("a",pan);sc.classList.toggle("pan",pan);
+    root.querySelectorAll("[data-t]").forEach(b=>b.classList.toggle("a",b.dataset.t===tp.t));
     $("tsw").innerHTML=tp.t==="e"?"":SWP[tp.t==="h"?"h":"p"].map(c=>'<button class="tc'+(c===col()?" a":"")+'" data-c="'+c+'" style="background:'+c+'"></button>').join("");
     $("tsz").value=tp.sz[tp.t];
   }
+  const stripPos=()=>{strip.style.top=sc.offsetTop+"px"};
+  function sideSet(){
+    stripPos();
+    sc.style.paddingLeft=(side==="L"?GUT+8:8)+"px";sc.style.paddingRight=(side==="R"?GUT+8:8)+"px";
+    strip.style.left=side==="L"?"0":"auto";strip.style.right=side==="R"?"0":"auto";
+    if(P)layout();
+  }
   $("tbar").addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;
-    if(b.dataset.t){tp.t=b.dataset.t;pan=false}
+    if(b.dataset.t)tp.t=b.dataset.t;
     else if(b.dataset.c){if(tp.t==="h")tp.ch=b.dataset.c;else tp.cp=b.dataset.c}
     else return;
     savePen();tools();
   });
   $("tsz").oninput=e=>{tp.sz[tp.t]=+e.target.value;savePen()};
-  $("tpan").onclick=()=>{pan=!pan;tools()};
   const cmd=m=>{if(okd&&conn&&conn.open)conn.send(m)};
   $("tun").onclick=()=>cmd({k:"undo"});$("tre").onclick=()=>cmd({k:"redo"});
   $("tpv").onclick=()=>cmd({k:"nav",d:-1});$("tnx").onclick=()=>cmd({k:"nav",d:1});
+  $("tnew").onclick=()=>cmd({k:"blank"});
   $("tzi").onclick=()=>{zoom=Math.min(4,zoom*1.3);layout()};
-  $("tfit").onclick=()=>{zoom=1;layout();sc.scrollLeft=0};
   $("tzo").onclick=()=>{zoom=Math.max(.6,zoom/1.3);layout()};
+  $("tfit").onclick=()=>{zoom=1;layout();sc.scrollLeft=0};
   $("tfs").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}};
+  $("tside").onclick=()=>{side=side==="L"?"R":"L";store.set("ps_t_side",side);sideSet()};
+  $("thide").onclick=()=>{$("tbar").style.display="none";$("tshow").style.display="block";stripPos();layout()};
+  $("tshow").onclick=()=>{$("tbar").style.display="";$("tshow").style.display="none";stripPos();layout()};
   const guard=$("tguard");
   $("tpalm").onclick=()=>{const on=guard.classList.toggle("on");$("tpalm").classList.toggle("a",on)};
   let gd=null;
@@ -3875,87 +3907,132 @@ function tablet(urlCode,urlSecret){
   $("tgh").addEventListener("pointermove",e=>{if(e.pointerId===gd)guard.style.height=Math.min(innerHeight*.75,Math.max(70,innerHeight-e.clientY+18))+"px"});
   $("tgh").addEventListener("pointerup",()=>{gd=null});$("tgh").addEventListener("pointercancel",()=>{gd=null});
 
+  /* ---- الرسم: الخطوط القديمة على طبقتين، والخط الحالي على طبقة لوحده (أسرع بكتير) ---- */
   function layout(){
+    stripPos();
     if(!P)return;
-    const w=Math.max(100,(sc.clientWidth-16)*zoom),h=w*P.h/P.w;
+    const w=Math.max(100,(sc.clientWidth-16-GUT)*zoom),h=w*P.h/P.w;
     pgEl.style.width=w+"px";pgEl.style.height=h+"px";
     const k=Math.min(Math.min(devicePixelRatio||1,2),2400/Math.max(w,h));
-    for(const c of[ch,cn]){c.width=Math.round(w*k);c.height=Math.round(h*k)}
-    render();
+    for(const c of[ch,cn,lv]){c.width=Math.round(w*k);c.height=Math.round(h*k)}
+    renderInk();renderLive();
   }
   addEventListener("resize",layout);
-  function render(){
-    raf=0;if(!P)return;
+  function renderInk(){
+    if(!P)return;
     const W=cn.width,H=cn.height,gn=cn.getContext("2d"),gh=ch.getContext("2d");
     gn.clearRect(0,0,W,H);gh.clearRect(0,0,W,H);
     const fake={rot:P.rot,ink:P.ink};
     drawInk(gh,fake,W,H,false,"h");drawInk(gn,fake,W,H,false,"n");
-    const ex=pend.filter(x=>x.key===P.key).map(x=>x.s);
-    if(cur_&&cur_.s&&cur_.key===P.key)ex.push(cur_.s);
-    for(const s of ex)strokeIt(s.t==="h"?gh:gn,s.pts,s.t,s.c,s.w*(P.rot%2?H:W),W,H,false,P.rot);
-    if(cur_&&cur_.er&&cur_.at){gn.save();gn.strokeStyle="#9ca3af";gn.lineWidth=2;gn.beginPath();gn.arc(cur_.at[0]*W,cur_.at[1]*H,KW.e*tp.sz.e*W,0,7);gn.stroke();gn.restore()}
+    for(const x of pend)if(x.key===P.key){const s=x.s;strokeIt(s.t==="h"?gh:gn,s.pts,s.t,s.c,s.w*(P.rot%2?H:W),W,H,false,P.rot)}
   }
-  const req=()=>{if(!raf)raf=requestAnimationFrame(render)};
+  function renderLive(){
+    if(!P)return;
+    const W=lv.width,H=lv.height,g2=lv.getContext("2d");
+    g2.clearRect(0,0,W,H);
+    if(!cur_||cur_.key!==P.key)return;
+    if(cur_.er){
+      if(cur_.at){g2.strokeStyle="#9ca3af";g2.lineWidth=2;g2.beginPath();g2.arc(cur_.at[0]*W,cur_.at[1]*H,KW.e*tp.sz.e*W,0,7);g2.stroke()}
+      return;
+    }
+    const s=cur_.s;lv.style.mixBlendMode=s.t==="h"?"multiply":"normal";
+    strokeIt(g2,s.pts,s.t,s.c,s.w*(P.rot%2?H:W),W,H,false,P.rot);
+  }
+  let rqI=false,rqL=false,raf=0;
+  const req=(ink)=>{if(ink)rqI=true;rqL=true;if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(rqI)renderInk();if(rqL)renderLive();rqI=rqL=false})};
   const pt=e=>{const b=pgEl.getBoundingClientRect();return[+cl((e.clientX-b.left)/b.width,0,1).toFixed(4),+cl((e.clientY-b.top)/b.height,0,1).toFixed(4)]};
+  const penW2=()=>KW[tp.t]*tp.sz[tp.t];
+  let g=null;
   let lastSend=0;
+  function sendLive(c,force){
+    const s=c.s,full=c.straight||c.sent>s.pts.length;
+    const msg={k:"live",id:c.id,key:c.key,t:s.t,c:s.c,w:s.w,i:full?0:c.sent,pts:full?s.pts:s.pts.slice(c.sent)};
+    if(!force&&!msg.pts.length)return;
+    c.sent=s.pts.length;cmd(msg);
+  }
   pgEl.addEventListener("pointerdown",e=>{
-    if(pan||g||!P||cur_||!okd)return;
+    if(g||!P||cur_||!okd)return;
+    if(e.pointerType==="touch"&&Math.max(e.width||0,e.height||0)>100)return; /* كف إيد مش صباع */
     e.preventDefault();pgEl.setPointerCapture(e.pointerId);
     const q=pt(e),id=Date.now()+"-"+rnd(6);
     if(tp.t==="e"){cur_={pid:e.pointerId,er:true,id,key:P.key,at:q};cmd({k:"erase",id,key:P.key,asp:P.h/P.w,sz:tp.sz.e,pts:[q]})}
-    else cur_={pid:e.pointerId,id,key:P.key,s:{t:tp.t,c:col(),w:penW2(),pts:[q]}};
+    else{cur_={pid:e.pointerId,id,key:P.key,sent:0,ref:q,straight:false,s:{t:tp.t,c:col(),w:penW2(),pts:[q]}};sendLive(cur_,true)}
     req();
   });
-  const penW2=()=>KW[tp.t]*tp.sz[tp.t];
   pgEl.addEventListener("pointermove",e=>{
-    if(!cur_||e.pointerId!==cur_.pid)return;
+    const c=cur_;if(!c||e.pointerId!==c.pid)return;
     let evs=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!evs.length)evs=[e];
-    if(cur_.er){
-      const pts=evs.map(pt);cur_.at=pts[pts.length-1];
-      cmd({k:"erase",id:cur_.id,key:cur_.key,asp:P.h/P.w,sz:tp.sz.e,pts});
+    if(c.er){
+      const pts=evs.map(pt);c.at=pts[pts.length-1];
+      cmd({k:"erase",id:c.id,key:c.key,asp:P.h/P.w,sz:tp.sz.e,pts});
     }else{
-      const a=cur_.s.pts;
-      for(const ev of evs){const q=pt(ev),l=a[a.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>=.0008)a.push(q)}
+      const a=c.s.pts;let last=null;
+      for(const ev of evs){
+        const q=pt(ev);last=q;
+        if(c.straight)a[1]=q;
+        else{const l=a[a.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>=.0008)a.push(q)}
+      }
+      if(c.straight&&a.length<2)a.push(last);
+      /* الصباع ثابت نص ثانية = الخط يبقى مستقيم */
+      if(last&&Math.hypot(last[0]-c.ref[0],last[1]-c.ref[1])>.006){c.ref=last;clearTimeout(c.ht);
+        if(!c.straight)c.ht=setTimeout(()=>{if(cur_===c&&a.length>6){c.straight=true;c.s.pts=[a[0],a[a.length-1]];if(navigator.vibrate)navigator.vibrate(15);sendLive(c,true);req()}},600)}
       const now=Date.now();
-      if(now-lastSend>40){lastSend=now;cmd({k:"live",key:cur_.key,s:cur_.s})}
+      if(now-lastSend>40){lastSend=now;sendLive(c)}
     }
     req();
   });
   const up=e=>{
-    if(!cur_||e.pointerId!==cur_.pid)return;
-    const c=cur_;cur_=null;
-    if(!c.er){const m={k:"end",id:c.id,key:c.key,s:c.s};pend.push(m);cmd(m)}
-    req();
+    const c=cur_;if(!c||e.pointerId!==c.pid)return;
+    clearTimeout(c.ht);cur_=null;
+    if(!c.er){const m={k:"end",id:c.id,key:c.key,s:c.s};pend.push(m);cmd(m);req(true)}else req();
   };
   pgEl.addEventListener("pointerup",up);pgEl.addEventListener("pointercancel",up);
   root.oncontextmenu=e=>e.preventDefault();
-  /* صباعين: تكبير/تصغير + تحريك الصفحة (وانتي في وضع الكتابة) */
-  const ptrs=new Map();let g=null,gq=null,graf=0;
+
+  /* ---- صباعين: تكبير وتحريك بـtransform (خفيف على الجهاز) + تاب بصباعين = تراجع، 3 = إعادة ---- */
+  const ptrs=new Map();let gf=0;
   const two=()=>{const a=[...ptrs.values()];return{d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1,cx:(a[0].x+a[1].x)/2,cy:(a[0].y+a[1].y)/2}};
   sc.addEventListener("pointerdown",e=>{
     if(e.pointerType==="mouse")return;
     ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(ptrs.size===2){
-      if(cur_){if(!cur_.er)cmd({k:"cancel"});cur_=null;req()}
+      if(cur_){clearTimeout(cur_.ht);if(!cur_.er)cmd({k:"cancel"});cur_=null;req()}
       const t=two(),r=pgEl.getBoundingClientRect();
-      g={d:t.d,z0:zoom,fx:(t.cx-r.left)/r.width,fy:(t.cy-r.top)/r.height};
-    }
+      g={d:t.d,cx:t.cx,cy:t.cy,cx2:t.cx,cy2:t.cy,s:1,z0:zoom,t0:Date.now(),tri:false,fx:(t.cx-r.left)/r.width,fy:(t.cy-r.top)/r.height};
+      pgEl.style.transformOrigin=(t.cx-r.left)+"px "+(t.cy-r.top)+"px";
+      pgEl.style.willChange="transform";
+    }else if(ptrs.size===3&&g)g.tri=true;
   });
   sc.addEventListener("pointermove",e=>{
     if(!ptrs.has(e.pointerId))return;
     ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(!g||ptrs.size<2)return;
-    gq=two();
-    if(!graf)graf=requestAnimationFrame(()=>{
-      graf=0;if(!g||!gq)return;
-      zoom=cl(g.z0*gq.d/g.d,.6,4);layout();
-      const r=pgEl.getBoundingClientRect();
-      sc.scrollLeft+=r.left+g.fx*r.width-gq.cx;
-      sc.scrollTop+=r.top+g.fy*r.height-gq.cy;
-    });
+    const t=two();g.cx2=t.cx;g.cy2=t.cy;g.s=cl(g.z0*t.d/g.d,.6,4)/g.z0;
+    if(!gf)gf=requestAnimationFrame(()=>{gf=0;if(g)pgEl.style.transform="translate("+(g.cx2-g.cx)+"px,"+(g.cy2-g.cy)+"px) scale("+g.s+")"});
   });
-  const pend2=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2){g=null;gq=null}};
+  const pend2=e=>{
+    if(!ptrs.delete(e.pointerId))return;
+    if(g&&ptrs.size<2){
+      const q=g;g=null;cancelAnimationFrame(gf);gf=0;
+      pgEl.style.transform="";pgEl.style.willChange="";
+      const tap=Date.now()-q.t0<320&&Math.abs(q.s-1)<.06&&Math.hypot(q.cx2-q.cx,q.cy2-q.cy)<16;
+      if(tap){cmd({k:q.tri?"redo":"undo"});return}
+      if(Math.abs(q.s-1)>.005){zoom=cl(q.z0*q.s,.6,4);layout()}
+      const r=pgEl.getBoundingClientRect();
+      sc.scrollLeft+=r.left+q.fx*r.width-q.cx2;sc.scrollTop+=r.top+q.fy*r.height-q.cy2;
+    }
+  };
   sc.addEventListener("pointerup",pend2);sc.addEventListener("pointercancel",pend2);
+
+  /* ---- شريط التحريك الجانبي: صباع واحد يسحب فيه فيتحرك السكرول بسرعة ---- */
+  let sd=null;
+  strip.addEventListener("pointerdown",e=>{sd={id:e.pointerId,x:e.clientX,y:e.clientY};strip.setPointerCapture(e.pointerId);strip.classList.add("on")});
+  strip.addEventListener("pointermove",e=>{
+    if(!sd||e.pointerId!==sd.id)return;
+    sc.scrollTop+=(e.clientY-sd.y)*3;sc.scrollLeft+=(e.clientX-sd.x)*3;sd.x=e.clientX;sd.y=e.clientY;
+  });
+  const sEnd=e=>{if(sd&&e.pointerId===sd.id){sd=null;strip.classList.remove("on")}};
+  strip.addEventListener("pointerup",sEnd);strip.addEventListener("pointercancel",sEnd);
 
   function on(m){
     if(m.k==="ok"){okd=true;store.set("ps_t_secret",m.secret);show(true);wake();pend.forEach(x=>cmd(x))}
@@ -3968,14 +4045,14 @@ function tablet(urlCode,urlSecret){
         const fresh=!P||P.key!==m.key;
         P={key:m.key,w:m.w,h:m.h,rot:m.rot,ink:m.ink};
         $("timg").src=m.img;pgEl.style.display="block";$("tnone").style.display="none";
-        layout();if(fresh)sc.scrollTop=0;
-      }else if(P&&P.key===m.key){P.ink=m.ink;req()}
+        layout();if(fresh){sc.scrollTop=0;sc.scrollLeft=0}
+      }else if(P&&P.key===m.key){P.ink=m.ink;req(true)}
     }
   }
   function show(work,text){
     $("tjoin").style.display=work?"none":"flex";$("twork").style.display=work?"flex":"none";
     if(text!==undefined)$("tst").textContent=text;
-    if(work)layout();
+    if(work){sideSet();layout()}
   }
   async function wake(){try{if(navigator.wakeLock)await navigator.wakeLock.request("screen")}catch(e){}}
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&okd)wake()});
@@ -4010,6 +4087,7 @@ function tablet(urlCode,urlSecret){
     const v=arN($("tcode").value).trim();
     if(!/^\d{6}$/.test(v)){$("tst").textContent="الرقم 6 أرقام.";return}
     store.set("ps_t_code",v);stopped=false;$("tst").textContent="بتصل…";connect();
+    try{document.documentElement.requestFullscreen()}catch(e){}
   };
   $("tcode").value=store.get("ps_t_code")||"";
   tools();
