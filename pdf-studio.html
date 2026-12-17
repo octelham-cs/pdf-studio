@@ -355,7 +355,7 @@ html.tabmode body{display:block;padding:0;touch-action:manipulation;overflow:hid
 </header>
 <main>
 <div id="th"></div>
-<div id="st"><div id="empty"><div class="eic">📄</div><h2>PDF Studio</h2><button class="big2" id="rb" style="display:none;border-color:var(--ac);color:var(--ac)">↩ كمّلي آخر شغل</button><button class="p big" id="eb">📂 افتحي ملف PDF</button><button class="big2" id="eb2">🖼 ابدئي من صور</button><button class="big2" id="rc" style="display:none">🗑 مسح الشغل المحفوظ</button><small>أو اسحبي الملف وسيبيه هنا</small></div></div>
+<div id="st"><div id="empty"><div class="eic">📄</div><h2>PDF Studio</h2><button class="big2" id="rb" style="display:none;border-color:var(--ac);color:var(--ac)">↩ كمّلي آخر شغل</button><button class="p big" id="eb">📂 افتحي ملف PDF</button><button class="big2" id="eb2">🖼 ابدئي من صور</button><button class="big2" id="rc" style="display:none">🗑 مسح الشغل المحفوظ</button><small>أو اسحبي الملف وسيبيه هنا</small><button class="big2" id="rtab" style="border-color:var(--ac);color:var(--ac)" onclick="location.hash='#tab';location.reload()">📱 الجهاز ده تابلت للكتابة</button></div></div>
 </main>
 <div id="zm"><button id="zo1" title="تصغير">−</button><span id="zv">100%</span><button id="zo2" title="تكبير">+</button></div>
 <div id="pn">
@@ -3669,6 +3669,7 @@ const PRE="pdfstudio-ink-";
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const rnd=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x%10).join("");
 const peerOpts=()=>Object.assign({},window.__PS_PEER||{});
+addEventListener("hashchange",()=>location.reload());
 const hashM=location.hash.match(/^#tab(?:=(\d{6})(?:\.(\d+))?)?$/);
 if(hashM)tablet(hashM[1],hashM[2]);else host();
 
