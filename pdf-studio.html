@@ -316,6 +316,7 @@ html.tabmode body{display:block;padding:0;touch-action:manipulation;overflow:hid
 #tstrip{position:absolute;top:56px;bottom:0;left:0;width:48px;z-index:4;display:flex;align-items:center;justify-content:center;background:rgba(15,118,110,.08);border-inline:1px dashed var(--bd);touch-action:none;user-select:none;-webkit-user-select:none;font-size:22px;color:var(--mu)}
 #tstrip.on{background:rgba(15,118,110,.22);color:var(--ac)}
 #tlv{pointer-events:none}
+.rlaser{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:radial-gradient(circle,#fff 0 18%,#ff2d2d 30%,rgba(255,45,45,.35) 62%,transparent 72%);box-shadow:0 0 14px 4px rgba(255,45,45,.55);pointer-events:none;z-index:6}
 </style>
 </head>
 <body>
@@ -3818,7 +3819,17 @@ function host(){
     else if(m.k==="undo")undo();
     else if(m.k==="redo")redo();
     else if(m.k==="blank")newBlank();
+    else if(m.k==="laser")laser(m);
     else if(m.k==="nav")goPage(cur+(m.d>0?1:-1),"top");
+  }
+  let lt=null;
+  function laser(m){
+    document.querySelectorAll(".rlaser").forEach(x=>x.remove());clearTimeout(lt);
+    const p=pages[cur],inn=document.querySelector("#st .in");
+    if(m.off||!p||!inn||m.key!==keyOf(p)||prev)return;
+    const d=document.createElement("div");d.className="rlaser";
+    d.style.left=cl(+m.x,0,1)*100+"%";d.style.top=cl(+m.y,0,1)*100+"%";inn.append(d);
+    lt=setTimeout(()=>d.remove(),1500);
   }
   async function newBlank(){
     const p=pages[cur];if(!p)return;
@@ -3844,7 +3855,7 @@ function tablet(urlCode,urlSecret){
     <div class="npa"><button class="p" id="tgo">اتصال</button></div><small id="tver"></small></div></div>
   <div id="twork">
     <div id="tbar">
-      <button data-t="p" class="a">✒️</button><button data-t="n">✏️</button><button data-t="m">🖊</button><button data-t="c">🖋</button><button data-t="h">🖍</button><button data-t="e">🧽</button>
+      <button data-t="p" class="a">✒️</button><button data-t="n">✏️</button><button data-t="m">🖊</button><button data-t="c">🖋</button><button data-t="h">🖍</button><button data-t="s" id="tshape">╱</button><button data-t="l">🔴</button><button data-t="e">🧽</button>
       <i></i><span id="tsw"></span>
       <input type="range" id="tsz" min="1" max="40">
       <i></i><button id="tun">↶</button><button id="tre">↷</button>
@@ -3869,10 +3880,14 @@ function tablet(urlCode,urlSecret){
   try{const s=JSON.parse(store.get("ps_t_pen"));if(s&&s.sz)tp=s}catch(e){}
   const savePen=()=>store.set("ps_t_pen",JSON.stringify(tp));
   const col=()=>tp.t==="h"?tp.ch:tp.cp;
+  const SH=["line","arrow","rect","ellipse"],SHG={line:"╱",arrow:"➚",rect:"▭",ellipse:"◯"};
+  if(!SH.includes(tp.shape))tp.shape="line";
+  const tk=()=>tp.t==="s"||tp.t==="l"?"p":tp.t;
   function tools(){
     root.querySelectorAll("[data-t]").forEach(b=>b.classList.toggle("a",b.dataset.t===tp.t));
-    $("tsw").innerHTML=tp.t==="e"?"":SWP[tp.t==="h"?"h":"p"].map(c=>'<button class="tc'+(c===col()?" a":"")+'" data-c="'+c+'" style="background:'+c+'"></button>').join("");
-    $("tsz").value=tp.sz[tp.t];
+    $("tshape").textContent=SHG[tp.shape];
+    $("tsw").innerHTML=tp.t==="e"||tp.t==="l"?"":SWP[tp.t==="h"?"h":"p"].map(c=>'<button class="tc'+(c===col()?" a":"")+'" data-c="'+c+'" style="background:'+c+'"></button>').join("");
+    $("tsz").value=tp.sz[tk()];
   }
   const stripPos=()=>{strip.style.top=sc.offsetTop+"px"};
   function sideSet(){
@@ -3883,12 +3898,12 @@ function tablet(urlCode,urlSecret){
   }
   $("tbar").addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;
-    if(b.dataset.t)tp.t=b.dataset.t;
+    if(b.dataset.t){if(b.dataset.t==="s"&&tp.t==="s")tp.shape=SH[(SH.indexOf(tp.shape)+1)%SH.length];tp.t=b.dataset.t}
     else if(b.dataset.c){if(tp.t==="h")tp.ch=b.dataset.c;else tp.cp=b.dataset.c}
     else return;
     savePen();tools();
   });
-  $("tsz").oninput=e=>{tp.sz[tp.t]=+e.target.value;savePen()};
+  $("tsz").oninput=e=>{tp.sz[tk()]=+e.target.value;savePen()};
   const cmd=m=>{if(okd&&conn&&conn.open)conn.send(m)};
   $("tun").onclick=()=>cmd({k:"undo"});$("tre").onclick=()=>cmd({k:"redo"});
   $("tpv").onclick=()=>cmd({k:"nav",d:-1});$("tnx").onclick=()=>cmd({k:"nav",d:1});
@@ -3930,7 +3945,7 @@ function tablet(urlCode,urlSecret){
     if(!P)return;
     const W=lv.width,H=lv.height,g2=lv.getContext("2d");
     g2.clearRect(0,0,W,H);
-    if(!cur_||cur_.key!==P.key)return;
+    if(!cur_||cur_.key!==P.key||cur_.laser)return;
     if(cur_.er){
       if(cur_.at){g2.strokeStyle="#9ca3af";g2.lineWidth=2;g2.beginPath();g2.arc(cur_.at[0]*W,cur_.at[1]*H,KW.e*tp.sz.e*W,0,7);g2.stroke()}
       return;
@@ -3941,7 +3956,26 @@ function tablet(urlCode,urlSecret){
   let rqI=false,rqL=false,raf=0;
   const req=(ink)=>{if(ink)rqI=true;rqL=true;if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(rqI)renderInk();if(rqL)renderLive();rqI=rqL=false})};
   const pt=e=>{const b=pgEl.getBoundingClientRect();return[+cl((e.clientX-b.left)/b.width,0,1).toFixed(4),+cl((e.clientY-b.top)/b.height,0,1).toFixed(4)]};
-  const penW2=()=>KW[tp.t]*tp.sz[tp.t];
+  const penW2=()=>KW[tk()]*tp.sz[tk()];
+  const dens=(a,b,n)=>{const o=[];for(let i=0;i<=n;i++)o.push([a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]);return o};
+  function shapePts(kind,a,b){
+    const asp=P.h/P.w,r=q=>[+q[0].toFixed(4),+q[1].toFixed(4)];
+    if(kind==="line")return[a,b];
+    if(kind==="arrow"){
+      const dx=b[0]-a[0],dy=(b[1]-a[1])*asp,L=Math.hypot(dx,dy)||1e-6,u=[dx/L,dy/L],h=Math.min(.04,L*.4);
+      const rot=s=>{const c=Math.cos(.5),n=Math.sin(.5)*s;return[u[0]*c-u[1]*n,u[1]*c+u[0]*n]};
+      const p1=rot(1),p2=rot(-1);
+      const w1=r([b[0]-h*p1[0],b[1]-h*p1[1]/asp]),w2=r([b[0]-h*p2[0],b[1]-h*p2[1]/asp]);return dens(a,b,8).concat([b,b],dens(b,w1,3),[w1,w1,b,b],dens(b,w2,3),[w2,w2]).map(r);
+    }
+    if(kind==="rect"){
+      const c=[a,[b[0],a[1]],b,[a[0],b[1]],a];let o=[];
+      for(let i=0;i<4;i++){o=o.concat([c[i],c[i],c[i]]);o=o.concat(dens(c[i],c[i+1],4).slice(1,-1))}
+      return o.concat([a,a,a]).map(r);
+    }
+    const cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2,rx=Math.abs(b[0]-a[0])/2,ry=Math.abs(b[1]-a[1])/2,o=[];
+    for(let i=0;i<=48;i++){const t=i/48*Math.PI*2;o.push(r([cx+rx*Math.cos(t),cy+ry*Math.sin(t)]))}
+    return o;
+  }
   let g=null;
   let lastSend=0;
   function sendLive(c,force){
@@ -3955,12 +3989,16 @@ function tablet(urlCode,urlSecret){
     if(e.pointerType==="touch"&&Math.max(e.width||0,e.height||0)>100)return; /* كف إيد مش صباع */
     e.preventDefault();pgEl.setPointerCapture(e.pointerId);
     const q=pt(e),id=Date.now()+"-"+rnd(6);
+    if(tp.t==="l"){cur_={pid:e.pointerId,laser:true,key:P.key};cmd({k:"laser",key:P.key,x:q[0],y:q[1]});return}
+    if(tp.t==="s"){cur_={pid:e.pointerId,id,key:P.key,sent:0,a:q,shape:true,straight:true,s:{t:"p",c:col(),w:penW2(),pts:[q,q]}};sendLive(cur_,true);req();return}
     if(tp.t==="e"){cur_={pid:e.pointerId,er:true,id,key:P.key,at:q};cmd({k:"erase",id,key:P.key,asp:P.h/P.w,sz:tp.sz.e,pts:[q]})}
     else{cur_={pid:e.pointerId,id,key:P.key,sent:0,ref:q,straight:false,s:{t:tp.t,c:col(),w:penW2(),pts:[q]}};sendLive(cur_,true)}
     req();
   });
   pgEl.addEventListener("pointermove",e=>{
     const c=cur_;if(!c||e.pointerId!==c.pid)return;
+    if(c.laser){const now=Date.now();if(now-lastSend>30){lastSend=now;const q=pt(e);cmd({k:"laser",key:c.key,x:q[0],y:q[1]})}return}
+    if(c.shape){let q=pt(e);c.s.pts=shapePts(tp.shape,c.a,q);const now=Date.now();if(now-lastSend>40){lastSend=now;sendLive(c)}req();return}
     let evs=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!evs.length)evs=[e];
     if(c.er){
       const pts=evs.map(pt);c.at=pts[pts.length-1];
@@ -3984,6 +4022,8 @@ function tablet(urlCode,urlSecret){
   const up=e=>{
     const c=cur_;if(!c||e.pointerId!==c.pid)return;
     clearTimeout(c.ht);cur_=null;
+    if(c.laser){cmd({k:"laser",off:1});return}
+    if(c.shape&&c.s.pts.length<2){req();return}
     if(!c.er){const m={k:"end",id:c.id,key:c.key,s:c.s};pend.push(m);cmd(m);req(true)}else req();
   };
   pgEl.addEventListener("pointerup",up);pgEl.addEventListener("pointercancel",up);
@@ -3996,7 +4036,7 @@ function tablet(urlCode,urlSecret){
     if(e.pointerType==="mouse")return;
     ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(ptrs.size===2){
-      if(cur_){clearTimeout(cur_.ht);if(!cur_.er)cmd({k:"cancel"});cur_=null;req()}
+      if(cur_){clearTimeout(cur_.ht);if(cur_.laser)cmd({k:"laser",off:1});else if(!cur_.er)cmd({k:"cancel"});cur_=null;req()}
       const t=two(),r=pgEl.getBoundingClientRect();
       g={d:t.d,cx:t.cx,cy:t.cy,cx2:t.cx,cy2:t.cy,s:1,z0:zoom,t0:Date.now(),tri:false,fx:(t.cx-r.left)/r.width,fy:(t.cy-r.top)/r.height};
       pgEl.style.transformOrigin=(t.cx-r.left)+"px "+(t.cy-r.top)+"px";
