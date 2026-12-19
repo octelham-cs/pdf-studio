@@ -398,6 +398,18 @@ html.present header,html.present #th,html.present #zm,html.present #pn,html.pres
 html.present #st{padding:10px 8px}
 html.present #msg{display:none!important}
 #tms{font-size:11px;font-weight:700;margin-inline-end:6px;direction:ltr;white-space:nowrap}
+
+.bgh{grid-column:1/-1;margin:6px 2px 0;font-size:12px;font-weight:700;color:var(--mt,#64748b);text-align:start}
+.bgh:first-child{margin-top:0}
+#lesp{display:none;position:fixed;z-index:80;background:var(--pn,#fff);color:var(--tx,#111);border:1px solid var(--bd,#ddd);border-radius:16px;padding:10px;box-shadow:0 14px 34px rgba(0,0,0,.35);grid-template-columns:repeat(3,76px);gap:6px;direction:rtl}
+#lesp.on{display:grid}
+#lesp button{width:76px;height:62px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#lesp button.a,#lesp button.on{background:var(--ac);color:var(--ac2)}
+#lesp #brec.on{background:#dc2626;color:#fff}
+#bles.on{background:var(--ac);color:var(--ac2)}#bles.on small,#bles.on b{color:var(--ac2)}
+#bles.rec{background:#dc2626;color:#fff}#bles.rec small,#bles.rec b{color:#fff}
+html.present #lesp,html.present #bles{display:none!important}
+#lesp button b{font-size:20px;line-height:1}#lesp button small{font-size:11px;white-space:nowrap;line-height:1.1}
 </style>
 </head>
 <body>
@@ -4046,7 +4058,7 @@ function boardBar(bar,ts,A,o){
    +'<div class="bp" data-p="col"><div class="bpl">'+PAL.map(c=>'<button data-c="'+c+'" style="background:'+c+'"></button>').join("")+'</div><label class="bcu">لون تاني من عندك <input type="color"></label></div>'
    +'<div class="bp" data-p="bg"><div class="bgrid bgg">'+BGS.map((g,i)=>'<button data-g="'+i+'"><span class="bgp" style="'+prev(g)+'"></span><small>'+g.n+'</small></button>').join("")+'</div></div>'
    +'<div class="bp" data-p="shp"><div class="bgrid">'+SH.map(s=>btn('data-sh="'+s+'"',SHN[s][0],SHN[s][1])).join("")+'</div>'+size+'</div>'
-   +'<div class="bp" data-p="tl"><div class="bgrid">'+btn('data-b="l"',"🔴","ليزر")+(o.pc?btn('data-b="h"',"✋","تحريك"):"")+btn('data-b="f"',"🔦","تركيز")+btn('data-a="spoff"',"🌕","إلغاء التركيز")+btn('data-a="timer"',"⏱","مؤقت")+btn('data-a="img"',"📷","صورة")+btn('data-b="m"',"✥","تحريك الصور")+btn('data-a="fit"',"⌂","ملاءمة المحتوى")+btn('data-a="clear"',"🗑","مسح الكل")
+   +'<div class="bp" data-p="tl"><div class="bgrid">'+'<h5 class="bgh">للشرح</h5>'+btn('data-b="l"',"🔴","ليزر")+btn('data-b="f"',"🔦","تركيز")+btn('data-a="spoff"',"🌕","إلغاء التركيز")+btn('data-a="timer"',"⏱","مؤقت")+'<h5 class="bgh">الصور</h5>'+btn('data-a="img"',"📷","صورة")+btn('data-b="m"',"✥","تحريك الصور")+'<h5 class="bgh">العرض والملف</h5>'+(o.pc?btn('data-b="h"',"✋","تحريك"):"")+btn('data-a="fit"',"⌂","ملاءمة المحتوى")+btn('data-a="clear"',"🗑","مسح الكل")
    +(o.pc?btn('data-a="save"',"💾","حفظ صورة")+btn('data-a="full"',"⛶","شاشة كاملة"):"")+(o.hide?btn('data-a="hide"',"⌃","إخفاء الشريط"):"")+'</div>'+size.replace('class="bsl"','class="bsl bsf"')+'</div></div>';
   const pn=bar.querySelector(".bpn");let tab=null;
   const key=()=>BKINDS.includes(ts.t)?ts.t:(ts.t==="e"||ts.t==="f")?ts.t:"pen";
@@ -4618,6 +4630,25 @@ function host(){
     if(clipMode){setClip(false);return}
     if(pres)setPresent(false);
   });
+  /* ---- مجموعة "الحصة": بدل ما الشريط يزحم ---- */
+  const bles=document.createElement("button");bles.id="bles";bles.innerHTML="<b>🎓</b><small>الحصة</small>";
+  $("tools").insertBefore(bles,btn);
+  const lp=document.createElement("div");lp.id="lesp";document.body.append(lp);
+  for(const b of[wbb,tmb,spb,clb,prb,recb,recp])lp.append(b);
+  const lpClose=()=>lp.classList.remove("on");
+  bles.onclick=e=>{
+    e.stopPropagation();if(lp.classList.toggle("on")){
+      const r=bles.getBoundingClientRect(),pw=lp.offsetWidth,ph=lp.offsetHeight;
+      if(r.left>innerWidth*.6){lp.style.left=Math.max(8,r.left-pw-8)+"px";lp.style.top=cl(r.top,8,Math.max(8,innerHeight-ph-8))+"px"}
+      else{lp.style.left=cl(r.left,8,Math.max(8,innerWidth-pw-8))+"px";lp.style.top=r.bottom+6+"px"}
+    }
+  };
+  lp.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b!==recp)lpClose()});
+  document.addEventListener("pointerdown",e=>{if(lp.classList.contains("on")&&!lp.contains(e.target)&&!bles.contains(e.target))lpClose()},true);
+  setInterval(()=>{
+    const act=!!rec||spMode||pres||clipMode;bles.classList.toggle("on",act);bles.classList.toggle("rec",!!rec);
+    bles.querySelector("small").textContent=rec?fmtT(recSec()):"الحصة";
+  },500);
   const box=document.createElement("div");box.id="tbx";
   box.innerHTML='<div class="npc"><h4>📱 اكتبي من التابلت</h4><div id="tbxs"></div><div id="tbxb"><div id="tbxq"></div><p>صوّري الكود بكاميرا التابلت.<br>أو افتحي الرابط ده على التابلت:</p><code id="tbxu"></code><p>واكتبي الرقم:</p><b id="tbxc"></b></div><div id="tbxa" style="display:none"><p>فيه جهاز كتب الرقم وعاوز يتوصل. ده التابلت بتاعك؟</p><div class="npa"><button class="p" id="tbxy">أيوه، وصّليه</button><button id="tbxn">لأ</button></div></div><div class="npa"><button id="tbxx">إغلاق</button><button id="tbxo">فصل التابلت</button></div></div>';
   document.body.append(box);
@@ -4791,7 +4822,7 @@ function tablet(urlCode,urlSecret){
           <button data-tab="pen"><b>✏️</b><small>الأقلام</small></button><button data-tab="col"><b>🎨</b><small>الألوان</small></button><button data-tab="shp"><b>📐</b><small>أشكال</small></button><button data-tab="pg"><b>📄</b><small>الصفحة</small></button><button data-tab="tl"><b>🧰</b><small>أدوات</small></button>
         </div>
         <div class="bq"><button id="tpv"><b>›</b><small>السابقة</small></button><span id="tnav"></span><button id="tnx"><b>‹</b><small>التالية</small></button></div>
-        <button id="twb"><b>🎓</b><small>سبورة</small></button><span id="tdot"></span><small id="tms"></small>
+        <span id="tdot"></span><small id="tms"></small>
       </div>
       <div class="bpn">
         <div class="bp" data-p="pen"><div class="bgrid">
@@ -4805,7 +4836,8 @@ function tablet(urlCode,urlSecret){
           <button id="tnew"><b>➕</b><small>صفحة جديدة</small></button><button id="tzi"><b>＋</b><small>تكبير</small></button><button id="tzo"><b>－</b><small>تصغير</small></button><button id="tfit"><b>⤢</b><small>ملاءمة العرض</small></button>
         </div></div>
         <div class="bp" data-p="tl"><div class="bgrid">
-          <button id="tpalm"><b>🛡</b><small>حماية الكف</small></button><button id="tside"><b>⇆</b><small>مكان الشريط الجانبي</small></button><button id="tfs"><b>⛶</b><small>شاشة كاملة</small></button><button data-t="f"><b>🔦</b><small>تركيز</small></button><button id="tspoff"><b>🌕</b><small>إلغاء التركيز</small></button><button id="ttm"><b>⏱</b><small>مؤقت</small></button><button data-t="x"><b>🔲</b><small>قص للسبورة</small></button><button id="tpres"><b>🎬</b><small>وضع التقديم</small></button><button id="thide"><b>⌃</b><small>إخفاء الشريط</small></button>
+          <h5 class="bgh">للحصة</h5><button data-t="f"><b>🔦</b><small>تركيز</small></button><button id="tspoff"><b>🌕</b><small>إلغاء التركيز</small></button><button id="ttm"><b>⏱</b><small>مؤقت</small></button><button data-t="x"><b>🔲</b><small>قص للسبورة</small></button><button id="tpres"><b>🎬</b><small>وضع التقديم</small></button><button id="twb"><b>🎓</b><small>سبورة</small></button>
+          <h5 class="bgh">الجهاز</h5><button id="tpalm"><b>🛡</b><small>حماية الكف</small></button><button id="tside"><b>⇆</b><small>مكان الشريط الجانبي</small></button><button id="tfs"><b>⛶</b><small>شاشة كاملة</small></button><button id="thide"><b>⌃</b><small>إخفاء الشريط</small></button>
         </div><label class="bsl"><span>حجم دايرة التركيز</span><input type="range" id="tsf" min="3" max="45"><i class="bsv" id="tsfv"></i></label></div>
       </div>
     </div>
