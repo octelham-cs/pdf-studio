@@ -381,6 +381,9 @@ html.tabmode body{display:block;padding:0;touch-action:manipulation;overflow:hid
 .wtmm button{min-width:60px;height:42px;padding:0 10px;border-radius:10px}
 .wtmm button.go{background:var(--ac);color:#fff}.wtmm button.del{color:#dc2626}
 .wtmm input{width:100px;height:42px;border-radius:10px;border:1px solid var(--bd);padding:0 8px;text-align:center;font-size:16px}
+
+body>.wtm{position:fixed;z-index:60;top:64px;right:16px}
+body>.wtmm{position:fixed;z-index:61;top:64px}
 </style>
 </head>
 <body>
@@ -3985,6 +3988,19 @@ function timerUI(root,handler,beep){
   }
   return{apply,get,next,menu(){if(mn.style.display!=="none"){close();return}build();mn.style.display="block"},paint};
 }
+function paintPageSp(box,sp,show){
+  if(!box)return;let c=box.querySelector(":scope>.psp");
+  if(!show||!sp||!sp.on){c&&c.remove();return}
+  if(!c){c=document.createElement("canvas");c.className="psp";c.style.cssText="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4";box.appendChild(c)}
+  const r=box.getBoundingClientRect(),k=Math.min(2,devicePixelRatio||1);c.width=Math.max(1,Math.round(r.width*k));c.height=Math.max(1,Math.round(r.height*k));
+  drawSpot(c,{on:true,cx:sp.x*r.width,cy:sp.y*r.height,r:sp.r*r.width},{x:0,y:0,s:1},k);
+}
+function okPsp(s){
+  if(!s||typeof s!=="object")return null;
+  if(!s.on)return{on:false,key:"",x:.5,y:.4,r:.14};
+  if(typeof s.key!=="string"||s.key.length>80||![s.x,s.y,s.r].every(isFinite)||s.x<0||s.x>1||s.y<0||s.y>1||s.r<.02||s.r>.6)return null;
+  return{on:true,key:s.key,x:+s.x,y:+s.y,r:+s.r};
+}
 function fitView(strokes,W,H){
   if(!strokes.length)return{x:-W/2,y:-H/2,s:1};
   let a=1e18,b=1e18,c=-1e18,d=-1e18;
@@ -4084,7 +4100,7 @@ function hostBoard(H){
   function applyM(id,p){const s=B.strokes.find(x=>x.id===id);if(!s)return;setPts(s,p.map(a=>a.slice()));send({k:"wd",upd:[{id,pts:s.pts}]})}
   B.sp={on:false,cx:0,cy:0,r:100};
   const render=()=>{if(B.open){renderAll(cb.getContext("2d"),B.strokes,B.v,k,cb.width,cb.height,BGS[B.bg]);drawSpot(csp,B.sp,B.v,k)}};
-  const TM=timerUI(wb,(o,s)=>{TM.apply(TM.next(o,s));send({k:"wtm",s:TM.get()})},true);
+  const TM=H.tm;
   function setSp(q){B.sp={on:true,cx:q[0],cy:q[1],r:ts.sz.f/B.v.s};drawSpot(csp,B.sp,B.v,k);send({k:"wsp",sp:B.sp})}
   addEventListener("ps-img",()=>render());
   function liveDraw(s,eraser){
@@ -4218,6 +4234,7 @@ function hostBoard(H){
   /* رسايل من التابلت */
   function on(m){
     if(m.k==="wmode"){m.on?openB():closeB(true);return}
+    if(m.k==="wtm"){if(["start","pause","resume","stop"].includes(m.op)){TM.apply(TM.next(m.op,Math.round(+m.sec)||0));send({k:"wtm",s:TM.get()})}return}
     if(!B.open)return;
     if(m.k==="wview"){
       const w=+m.w,h=+m.h;if(!(w>0&&h>0))return;
@@ -4247,7 +4264,6 @@ function hostBoard(H){
       send({k:"wd",upd:[{id:s.id,pts:p}]});persist();render();frame();
     }
     else if(m.k==="wsp"){const s=okSp(m.sp);if(s){B.sp=s;drawSpot(csp,B.sp,B.v,k)}}
-    else if(m.k==="wtm"){if(["start","pause","resume","stop"].includes(m.op))TM.apply(TM.next(m.op,Math.round(+m.sec)||0)),send({k:"wtm",s:TM.get()})}
     else if(m.k==="wclear")clearAll();
     else if(m.k==="wbg")setBg(m.d?B.bg+(m.d|0):(+m.bg|0),true);
     else if(m.k==="wlaser"){
@@ -4291,7 +4307,7 @@ function tabletBoard(T){
     if(er){q.strokeStyle="#9ca3af";q.lineWidth=2;q.beginPath();q.arc((er[0]-S.v.x)*S.v.s*k,(er[1]-S.v.y)*S.v.s*k,ts.sz.e*k,0,7);q.stroke()}
   }
   S.sp={on:false,cx:0,cy:0,r:100};
-  const TM=timerUI(area,(o,s)=>T.cmd({k:"wtm",op:o,sec:s}),false);
+  const TM=T.tm;
   let spT=0;
   function setSp(q,fin){S.sp={on:true,cx:q[0],cy:q[1],r:ts.sz.f/S.v.s};drawSpot(csp,S.sp,S.v,k);const n=Date.now();if(fin||n-spT>35){spT=n;T.cmd({k:"wsp",sp:S.sp})}}
   const tf=nv=>{
@@ -4459,7 +4475,10 @@ function host(){
   try{const oc=window.commit;if(typeof oc==="function")window.commit=function(){dirty=true;return oc.apply(this,arguments)}}catch(e){}
   const bsv=$("bs");if(bsv)bsv.addEventListener("click",()=>{dirty=false});
   addEventListener("beforeunload",e=>{if(dirty&&typeof pages!=="undefined"&&pages.length){e.preventDefault();e.returnValue=""}});
-  const BD=hostBoard({send:m=>{try{conn&&conn.open&&conn.send(m)}catch(e){}},onclose:()=>{lastKey=lastInk=""}});
+  const hsend=m=>{try{conn&&conn.open&&conn.send(m)}catch(e){}};
+  const TMH=timerUI(document.body,(o,s)=>{TMH.apply(TMH.next(o,s));hsend({k:"wtm",s:TMH.get()})},true);
+  let psp={on:false,key:"",x:.5,y:.4,r:.14},spMode=false;
+  const BD=hostBoard({send:hsend,tm:TMH,onclose:()=>{lastKey=lastInk=""}});
 
   const btn=document.createElement("button");
   btn.id="bta";btn.innerHTML="<b>📱</b><small>تابلت</small>";
@@ -4469,6 +4488,24 @@ function host(){
   if(rt0)rt0.parentNode.insertBefore(ew,rt0);ew.onclick=()=>BD.open();
   const wbb=document.createElement("button");wbb.id="bwb";wbb.innerHTML="<b>🎓</b><small>سبورة</small>";
   $("tools").insertBefore(wbb,btn);wbb.onclick=()=>BD.open();
+  const tmb=document.createElement("button");tmb.id="btm";tmb.innerHTML="<b>⏱</b><small>مؤقت</small>";
+  $("tools").insertBefore(tmb,wbb);tmb.onclick=()=>TMH.menu();
+  const spb=document.createElement("button");spb.id="bsp";spb.innerHTML="<b>🔦</b><small>تركيز</small>";
+  $("tools").insertBefore(spb,wbb);
+  function paintHostSp(){const inn=document.querySelector("#st .in"),p=pages[cur];paintPageSp(inn,psp,!!(inn&&p&&!prev&&psp.on&&keyOf(p)===psp.key))}
+  function setHostSp(x,y){const p=pages[cur];if(!p)return;psp={on:true,key:keyOf(p),x:cl(x,0,1),y:cl(y,0,1),r:psp.r};paintHostSp();hsend({k:"psp",sp:psp})}
+  function spOff(){spMode=false;psp={...psp,on:false};spb.classList.remove("a");paintHostSp();hsend({k:"psp",sp:psp})}
+  spb.onclick=()=>{if(spMode){spOff();return}if(!pages[cur])return;spMode=true;spb.classList.add("a");setHostSp(.5,.4)};
+  let spDrag=false;
+  const spAt=e=>{const inn=document.querySelector("#st .in");if(!inn)return;const r=inn.getBoundingClientRect();setHostSp((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)};
+  $("st").addEventListener("pointerdown",e=>{if(!spMode||!e.target.closest(".in"))return;e.preventDefault();e.stopImmediatePropagation();spDrag=true;spAt(e)},true);
+  addEventListener("pointermove",e=>{if(spDrag){e.preventDefault();spAt(e)}},true);
+  addEventListener("pointerup",()=>{spDrag=false},true);
+  document.addEventListener("keydown",e=>{
+    if(!spMode||/INPUT|TEXTAREA/.test(e.target.tagName))return;
+    if(e.key==="+"||e.key==="="||e.key==="-"){psp.r=cl(psp.r*(e.key==="-"?.9:1.1),.03,.5);setHostSp(psp.x,psp.y)}
+  });
+  addEventListener("resize",paintHostSp);
   const box=document.createElement("div");box.id="tbx";
   box.innerHTML='<div class="npc"><h4>📱 اكتبي من التابلت</h4><div id="tbxs"></div><div id="tbxb"><div id="tbxq"></div><p>صوّري الكود بكاميرا التابلت.<br>أو افتحي الرابط ده على التابلت:</p><code id="tbxu"></code><p>واكتبي الرقم:</p><b id="tbxc"></b></div><div id="tbxa" style="display:none"><p>فيه جهاز كتب الرقم وعاوز يتوصل. ده التابلت بتاعك؟</p><div class="npa"><button class="p" id="tbxy">أيوه، وصّليه</button><button id="tbxn">لأ</button></div></div><div class="npa"><button id="tbxx">إغلاق</button><button id="tbxo">فصل التابلت</button></div></div>';
   document.body.append(box);
@@ -4517,7 +4554,7 @@ function host(){
   function accept(c){
     if(conn&&conn!==c)try{conn.close()}catch(e){}
     conn=c;lastKey=lastInk="";live=er=null;
-    c.send({k:"ok",secret});BD.hello();store.set("ps_tab_auto","1");
+    c.send({k:"ok",secret});BD.hello();c.send({k:"wtm",s:TMH.get()});c.send({k:"psp",sp:psp});store.set("ps_tab_auto","1");
     c.on("data",m=>{if(conn===c)on(m)});
     const lost=()=>{if(conn!==c)return;conn=null;live=er=null;paintLive();mark(false);st("التابلت فصل. مستنياه يرجع…");show()};
     c.on("close",lost);c.on("error",lost);
@@ -4594,6 +4631,7 @@ function host(){
     else if(m.k==="redo")redo();
     else if(m.k==="blank")newBlank();
     else if(m.k==="laser")laser(m);
+    else if(m.k==="psp"){const s=okPsp(m.sp);if(s){psp=s;spMode=s.on;spb.classList.toggle("a",s.on);paintHostSp()}}
     else if(m.k==="nav")goPage(cur+(m.d>0?1:-1),"top");
   }
   let lt=null;
@@ -4612,7 +4650,7 @@ function host(){
   }
   // لو الصفحة اترسمت من جديد وسط خط شغال
   if(store.get("ps_tab_auto")==="1")setTimeout(()=>{if(/^https?:$/.test(location.protocol)&&!window.claude)start()},400);
-  new MutationObserver(()=>{if(live&&!document.querySelector("#st .in .rlive"))paintLive()}).observe($("st"),{childList:true});
+  new MutationObserver(()=>{if(live&&!document.querySelector("#st .in .rlive"))paintLive();paintHostSp()}).observe($("st"),{childList:true});
 }
 
 /* ---------- التابلت ---------- */
@@ -4651,8 +4689,8 @@ function tablet(urlCode,urlSecret){
           <button id="tnew"><b>➕</b><small>صفحة جديدة</small></button><button id="tzi"><b>＋</b><small>تكبير</small></button><button id="tzo"><b>－</b><small>تصغير</small></button><button id="tfit"><b>⤢</b><small>ملاءمة العرض</small></button>
         </div></div>
         <div class="bp" data-p="tl"><div class="bgrid">
-          <button id="tpalm"><b>🛡</b><small>حماية الكف</small></button><button id="tside"><b>⇆</b><small>مكان الشريط الجانبي</small></button><button id="tfs"><b>⛶</b><small>شاشة كاملة</small></button><button id="thide"><b>⌃</b><small>إخفاء الشريط</small></button>
-        </div></div>
+          <button id="tpalm"><b>🛡</b><small>حماية الكف</small></button><button id="tside"><b>⇆</b><small>مكان الشريط الجانبي</small></button><button id="tfs"><b>⛶</b><small>شاشة كاملة</small></button><button data-t="f"><b>🔦</b><small>تركيز</small></button><button id="tspoff"><b>🌕</b><small>إلغاء التركيز</small></button><button id="ttm"><b>⏱</b><small>مؤقت</small></button><button id="thide"><b>⌃</b><small>إخفاء الشريط</small></button>
+        </div><label class="bsl"><span>حجم دايرة التركيز</span><input type="range" id="tsf" min="3" max="45"><i class="bsv" id="tsfv"></i></label></div>
       </div>
     </div>
     <button id="tshow">⌄</button>
@@ -4670,21 +4708,23 @@ function tablet(urlCode,urlSecret){
   let side=store.get("ps_t_side")==="R"?"R":"L";
   let tp={t:"p",cp:"#111827",ch:"#ffeb00",sz:{p:7,n:5,m:14,c:12,h:14,e:12}};
   try{const s=JSON.parse(store.get("ps_t_pen"));if(s&&s.sz)tp=s}catch(e){}
+  if(!tp.sz.f)tp.sz.f=14;
   const savePen=()=>store.set("ps_t_pen",JSON.stringify(tp));
   const col=()=>tp.t==="h"?tp.ch:tp.cp;
   const SH=["line","arrow","rect","ellipse"],SHN={line:"خط مستقيم",arrow:"سهم",rect:"مستطيل",ellipse:"دايرة"};
-  const NMT={p:"قلم حبر",n:"رصاص",m:"ماركر",c:"قلم خط",h:"هايلايتر",e:"ممحاة",l:"ليزر"};
+  const NMT={f:"تركيز",p:"قلم حبر",n:"رصاص",m:"ماركر",c:"قلم خط",h:"هايلايتر",e:"ممحاة",l:"ليزر"};
   let tab=null;
   if(!SH.includes(tp.shape))tp.shape="line";
-  const tk=()=>tp.t==="s"||tp.t==="l"?"p":tp.t;
+  const tk=()=>tp.t==="s"||tp.t==="l"||tp.t==="f"?"p":tp.t;
   function tools(){
     root.querySelectorAll("[data-t]").forEach(b=>b.classList.toggle("a",b.dataset.t===tp.t));
     root.querySelectorAll("[data-sh]").forEach(b=>b.classList.toggle("a",tp.t==="s"&&b.dataset.sh===tp.shape));
     $("tsw").innerHTML=SWP[tp.t==="h"?"h":"p"].map(c=>'<button class="'+(c===col()?"a":"")+'" data-c="'+c+'" style="background:'+c+'"></button>').join("");
     root.querySelectorAll("#tbar [data-tab]:not(.bcur)").forEach(b=>b.classList.toggle("a",b.dataset.tab===tab));
-    $("tcd").style.background=tp.t==="e"||tp.t==="l"?"transparent":col();
+    $("tcd").style.background=tp.t==="e"||tp.t==="l"||tp.t==="f"?"transparent":col();
     $("tct").textContent=tp.t==="s"?SHN[tp.shape]:NMT[tp.t];
     $("tsz").value=tp.sz[tk()];$("tsv").textContent=tp.sz[tk()];
+    $("tsf").value=tp.sz.f;$("tsfv").textContent=tp.sz.f;
   }
   const stripPos=()=>{strip.style.top=sc.offsetTop+"px"};
   function sideSet(){
@@ -4702,6 +4742,7 @@ function tablet(urlCode,urlSecret){
     const b=e.target.closest("button");if(!b)return;const d=b.dataset;
     if(d.tab){openTab(d.tab);return}
     if(d.sh){tp.t="s";tp.shape=d.sh;savePen();openTab(null);return}
+    if(d.t==="f"){if(tp.t==="f")tp.t=tp.prev&&!["e","l","f"].includes(tp.prev)?tp.prev:"p";else{if(!["e","l","f"].includes(tp.t))tp.prev=tp.t;tp.t="f"}savePen();tools();return}
     if(d.t){
       if(d.t==="e"&&tp.t==="e")tp.t=tp.prev&&tp.prev!=="e"?tp.prev:"p";
       else{if(d.t==="e")tp.prev=tp.t;tp.t=d.t}
@@ -4712,7 +4753,14 @@ function tablet(urlCode,urlSecret){
   document.addEventListener("pointerdown",e=>{if(tab&&!$("tbar").contains(e.target))openTab(null)},true);
   $("tsz").oninput=e=>{tp.sz[tk()]=+e.target.value;savePen()};
   const cmd=m=>{if(okd&&conn&&conn.open)conn.send(m)};
-  const BW=tabletBoard({wrap:$("tbd"),root,cmd,ok:()=>okd&&conn&&conn.open});
+  const TMT=timerUI(document.body,(o,s)=>cmd({k:"wtm",op:o,sec:s}),false);
+  let psp={on:false,key:"",x:.5,y:.4,r:.14},spT=0;
+  function paintTabSp(){paintPageSp(pgEl,psp,!!(psp.on&&P&&P.key===psp.key))}
+  function setPsp(q,fin){if(!P)return;psp={on:true,key:P.key,x:q[0],y:q[1],r:cl((tp.sz.f||14)/100,.03,.45)};paintTabSp();const n=Date.now();if(fin||n-spT>40){spT=n;cmd({k:"psp",sp:psp})}}
+  $("tsf").oninput=e=>{tp.sz.f=+e.target.value;savePen();tools()};
+  $("tspoff").onclick=()=>{psp={...psp,on:false};paintTabSp();cmd({k:"psp",sp:psp});openTab(null)};
+  $("ttm").onclick=()=>{openTab(null);TMT.menu()};
+  const BW=tabletBoard({wrap:$("tbd"),root,cmd,tm:TMT,ok:()=>okd&&conn&&conn.open});
   $("twb").onclick=()=>cmd({k:"wmode",on:true});
   $("tun").onclick=()=>cmd({k:"undo"});$("tre").onclick=()=>cmd({k:"redo"});
   $("tpv").onclick=()=>cmd({k:"nav",d:-1});$("tnx").onclick=()=>cmd({k:"nav",d:1});
@@ -4739,7 +4787,7 @@ function tablet(urlCode,urlSecret){
     pgEl.style.width=w+"px";pgEl.style.height=h+"px";
     const k=Math.min(Math.min(devicePixelRatio||1,2),2400/Math.max(w,h));
     for(const c of[ch,cn,lv]){c.width=Math.round(w*k);c.height=Math.round(h*k)}
-    renderInk();renderLive();
+    renderInk();renderLive();paintTabSp();
   }
   addEventListener("resize",layout);
   function renderInk(){
@@ -4754,7 +4802,7 @@ function tablet(urlCode,urlSecret){
     if(!P)return;
     const W=lv.width,H=lv.height,g2=lv.getContext("2d");
     g2.clearRect(0,0,W,H);
-    if(!cur_||cur_.key!==P.key||cur_.laser)return;
+    if(!cur_||cur_.key!==P.key||cur_.laser||cur_.spot)return;
     if(cur_.er){
       if(cur_.at){g2.strokeStyle="#9ca3af";g2.lineWidth=2;g2.beginPath();g2.arc(cur_.at[0]*W,cur_.at[1]*H,KW.e*tp.sz.e*W,0,7);g2.stroke()}
       return;
@@ -4798,6 +4846,7 @@ function tablet(urlCode,urlSecret){
     if(e.pointerType==="touch"&&Math.max(e.width||0,e.height||0)>100)return; /* كف إيد مش صباع */
     e.preventDefault();pgEl.setPointerCapture(e.pointerId);
     const q=pt(e),id=Date.now()+"-"+rnd(6);
+    if(tp.t==="f"){cur_={pid:e.pointerId,spot:true,key:P.key};setPsp(q);return}
     if(tp.t==="l"){cur_={pid:e.pointerId,laser:true,key:P.key};cmd({k:"laser",key:P.key,x:q[0],y:q[1]});return}
     if(tp.t==="s"){cur_={pid:e.pointerId,id,key:P.key,sent:0,a:q,shape:true,straight:true,s:{t:"p",c:col(),w:penW2(),pts:[q,q]}};sendLive(cur_,true);req();return}
     if(tp.t==="e"){cur_={pid:e.pointerId,er:true,id,key:P.key,at:q};cmd({k:"erase",id,key:P.key,asp:P.h/P.w,sz:tp.sz.e,pts:[q]})}
@@ -4806,6 +4855,7 @@ function tablet(urlCode,urlSecret){
   });
   pgEl.addEventListener("pointermove",e=>{
     const c=cur_;if(!c||e.pointerId!==c.pid)return;
+    if(c.spot){setPsp(pt(e));return}
     if(c.laser){const now=Date.now();if(now-lastSend>30){lastSend=now;const q=pt(e);cmd({k:"laser",key:c.key,x:q[0],y:q[1]})}return}
     if(c.shape){let q=pt(e);c.s.pts=shapePts(tp.shape,c.a,q);const now=Date.now();if(now-lastSend>40){lastSend=now;sendLive(c)}req();return}
     let evs=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!evs.length)evs=[e];
@@ -4831,6 +4881,7 @@ function tablet(urlCode,urlSecret){
   const up=e=>{
     const c=cur_;if(!c||e.pointerId!==c.pid)return;
     clearTimeout(c.ht);cur_=null;
+    if(c.spot){setPsp(pt(e),true);return}
     if(c.laser){cmd({k:"laser",off:1});return}
     if(c.shape&&c.s.pts.length<2){req();return}
     if(!c.er){const m={k:"end",id:c.id,key:c.key,s:c.s};pend.push(m);cmd(m);req(true)}else req();
@@ -4845,7 +4896,7 @@ function tablet(urlCode,urlSecret){
     if(e.pointerType==="mouse")return;
     ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(ptrs.size===2){
-      if(cur_){clearTimeout(cur_.ht);if(cur_.laser)cmd({k:"laser",off:1});else if(!cur_.er)cmd({k:"cancel"});cur_=null;req()}
+      if(cur_){clearTimeout(cur_.ht);if(cur_.laser)cmd({k:"laser",off:1});else if(!cur_.er&&!cur_.spot)cmd({k:"cancel"});cur_=null;req()}
       const t=two(),r=pgEl.getBoundingClientRect();
       g={d:t.d,cx:t.cx,cy:t.cy,cx2:t.cx,cy2:t.cy,s:1,z0:zoom,t0:Date.now(),tri:false,fx:(t.cx-r.left)/r.width,fy:(t.cy-r.top)/r.height};
       pgEl.style.transformOrigin=(t.cx-r.left)+"px "+(t.cy-r.top)+"px";
@@ -4885,6 +4936,7 @@ function tablet(urlCode,urlSecret){
 
   function on(m){
     if(typeof m.k==="string"&&m.k[0]==="w"){BW.on(m);return}
+    if(m.k==="psp"){const s=okPsp(m.sp);if(s){psp=s;paintTabSp()}return}
     if(m.k==="ok"){okd=true;store.set("ps_t_secret",m.secret);show(true);wake();pend.forEach(x=>cmd(x));BW.resend()}
     else if(m.k==="bye"){BW.hide();stopped=true;store.del("ps_t_secret");show(false,"اتفصل من الكمبيوتر. اكتبي الرقم لو عاوزة توصلي تاني.")}
     else if(m.k==="none"){P=null;pgEl.style.display="none";$("tnone").style.display="block";$("tnav").textContent=""}
