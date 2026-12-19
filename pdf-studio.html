@@ -324,27 +324,27 @@ html.tabmode body{display:block;padding:0;touch-action:manipulation;overflow:hid
 #tbshow{display:none;position:absolute;top:8px;right:8px;z-index:6;width:44px;height:44px;border-radius:50%;opacity:.8;justify-content:center;font-size:20px}
 
 .bbar{position:relative;z-index:8;background:var(--pn);border-bottom:1px solid var(--bd);color:var(--tx);direction:rtl}
-.bbar .bt{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding:4px 6px}
+.bbar .bt{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding:3px 6px}
 .bbar .bq,.bbar .btabs{display:flex;gap:2px}
 .bbar .btabs{padding-inline:6px;border-inline:1px solid var(--bd)}
-.bbar button{min-width:58px;height:54px;padding:2px 4px;border-radius:12px;flex-direction:column;gap:2px;justify-content:center;align-items:center}
-.bbar button b{font-size:21px;line-height:1}
-.bbar button small{font-size:11px;line-height:1.1;white-space:nowrap}
+.bbar button{min-width:50px;height:44px;padding:1px 4px;border-radius:10px;flex-direction:column;gap:1px;justify-content:center;align-items:center}
+.bbar button b{font-size:18px;line-height:1}
+.bbar button small{font-size:10px;line-height:1.1;white-space:nowrap}
 .bbar button.a{background:color-mix(in srgb,var(--ac) 25%,transparent);box-shadow:inset 0 0 0 2px var(--ac)}
 .bbar .bcur{border:1px solid var(--bd)}
-.bbar .bcd{display:block;width:26px;height:26px;border-radius:50%;border:3px solid var(--bd)}
-.bpn{display:none;position:absolute;top:100%;left:0;right:0;background:var(--pn);border-bottom:1px solid var(--bd);box-shadow:0 16px 30px rgba(0,0,0,.4);padding:12px;max-height:72vh;overflow:auto;text-align:center}
+.bbar .bcd{display:block;width:20px;height:20px;border-radius:50%;border:3px solid var(--bd)}
+.bpn{display:none;position:absolute;top:100%;left:0;right:0;background:var(--pn);border-bottom:1px solid var(--bd);box-shadow:0 16px 30px rgba(0,0,0,.4);padding:10px;max-height:60vh;overflow:auto;text-align:center;left:50%;right:auto;transform:translateX(-50%);width:min(520px,100%);border:1px solid var(--bd);border-top:0;border-radius:0 0 16px 16px}
 .bpn.on{display:block}
 .bp{display:none}.bp.on{display:block}
-.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
-.bgrid button{width:auto;height:72px}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
+.bgrid button{width:auto;height:58px}
 .bgg{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 .bgg button{height:100px;gap:6px}
 .bgp{display:block;width:100%;height:58px;border-radius:8px;border:1px solid var(--bd);background-size:12px 12px}
-.bpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:10px;justify-items:center}
-.bbar .bpl button{width:54px;min-width:0;height:54px;border-radius:50%;border:2px solid var(--bd);box-shadow:none}
+.bpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px;justify-items:center}
+.bbar .bpl button{width:42px;min-width:0;height:42px;border-radius:50%;border:2px solid var(--bd);box-shadow:none}
 .bbar .bpl button.a{outline:4px solid var(--ac);outline-offset:2px}
-.bsl{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:14px}
+.bsl{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px}
 .bsl input{flex:1;height:32px}
 .bsv{min-width:30px;font-style:normal;direction:ltr}
 .bcu{display:block;margin-top:14px;font-size:14px;color:var(--mu)}
@@ -3934,7 +3934,7 @@ function boardBar(bar,ts,A,o){
    +'<div class="bp" data-p="bg"><div class="bgrid bgg">'+BGS.map((g,i)=>'<button data-g="'+i+'"><span class="bgp" style="'+prev(g)+'"></span><small>'+g.n+'</small></button>').join("")+'</div></div>'
    +'<div class="bp" data-p="shp"><div class="bgrid">'+SH.map(s=>btn('data-sh="'+s+'"',SHN[s][0],SHN[s][1])).join("")+'</div>'+size+'</div>'
    +'<div class="bp" data-p="tl"><div class="bgrid">'+btn('data-b="l"',"🔴","ليزر")+(o.pc?btn('data-b="h"',"✋","تحريك"):"")+btn('data-a="img"',"📷","صورة")+btn('data-b="m"',"✥","تحريك الصور")+btn('data-a="fit"',"⌂","ملاءمة المحتوى")+btn('data-a="clear"',"🗑","مسح الكل")
-   +(o.pc?btn('data-a="save"',"💾","حفظ صورة")+btn('data-a="full"',"⛶","شاشة كاملة"):"")+(o.hide?btn('data-a="hide"',"⌃","إخفاء الشريط"):"")+'</div>'+size+'</div></div>';
+   +(o.pc?btn('data-a="save"',"💾","حفظ صورة")+btn('data-a="full"',"⛶","شاشة كاملة"):"")+(o.hide?btn('data-a="hide"',"⌃","إخفاء الشريط"):"")+'</div></div></div>';
   const pn=bar.querySelector(".bpn");let tab=null;
   const key=()=>BKINDS.includes(ts.t)?ts.t:ts.t==="e"?"e":"pen";
   const getbg=()=>A.getbg?A.getbg():0;
