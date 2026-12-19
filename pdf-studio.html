@@ -3753,6 +3753,12 @@ function loadTs(key){
 }
 function cleanStroke(s){
   if(!s||typeof s!=="object"||typeof s.id!=="string"||s.id.length>40)return null;
+  if(s.t==="img"){
+    if(typeof s.src!=="string"||s.src.length>2.5e6||!/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(s.src)||!Array.isArray(s.pts)||s.pts.length!==2)return null;
+    const q=[];for(const p of s.pts){if(!Array.isArray(p)||!isFinite(p[0])||!isFinite(p[1]))return null;q.push([+(+p[0]).toFixed(1),+(+p[1]).toFixed(1)])}
+    if(Math.abs(q[1][0]-q[0][0])<5||Math.abs(q[1][1]-q[0][1])<5)return null;
+    return{id:s.id,t:"img",c:"#000000",w:1,pts:q,src:s.src};
+  }
   if(![...BKINDS].includes(s.t)||!/^#[0-9a-f]{6}$/i.test(s.c)||!Array.isArray(s.pts)||!s.pts.length||s.pts.length>6000)return null;
   const pts=[];for(const p of s.pts){if(!Array.isArray(p)||!isFinite(p[0])||!isFinite(p[1]))return null;pts.push([+(+p[0]).toFixed(1),+(+p[1]).toFixed(1)])}
   const w=+s.w;if(!(w>0))return null;
@@ -3774,6 +3780,11 @@ function bgDraw(g,W,H,v,k,bg){
   g.stroke();
 }
 function drawStroke(g,s,v,k,bg){
+  if(s.t==="img"){
+    if(!s._i){const im=new Image();im.onload=()=>dispatchEvent(new Event("ps-img"));im.src=s.src;Object.defineProperty(s,"_i",{value:im,enumerable:false,writable:true})}
+    if(s._i.complete&&s._i.naturalWidth){const sc=v.s*k;g.save();g.globalAlpha=1;g.drawImage(s._i,(s.pts[0][0]-v.x)*sc,(s.pts[0][1]-v.y)*sc,(s.pts[1][0]-s.pts[0][0])*sc,(s.pts[1][1]-s.pts[0][1])*sc);g.restore()}
+    return;
+  }
   const sc=v.s*k,P=s.pts.map(p=>[(p[0]-v.x)*sc,(p[1]-v.y)*sc]),lw=Math.max(.6,s.w*sc),n=P.length;
   g.save();g.lineCap="round";g.lineJoin="round";g.setLineDash([]);
   const path=()=>{
@@ -3821,6 +3832,7 @@ function segD(px,py,a,b){
   return Math.hypot(px-a[0]-t*dx,py-a[1]-t*dy);
 }
 function hitStroke(s,x,y,r){
+  if(s.t==="img")return false;
   const b=strokeBox(s);if(x<b[0]-r||x>b[2]+r||y<b[1]-r||y>b[3]+r)return false;
   const lim=r+s.w*(s.t==="hl"?1.2:s.t==="neon"?1.4:.6),p=s.pts;
   if(p.length===1)return Math.hypot(x-p[0][0],y-p[0][1])<lim;
@@ -3839,6 +3851,30 @@ function shapeW(kind,a,b,s){
   const cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2,rx=Math.abs(b[0]-a[0])/2,ry=Math.abs(b[1]-a[1])/2,o=[];
   for(let i=0;i<=64;i++){const t=i/64*Math.PI*2;o.push(r([cx+rx*Math.cos(t),cy+ry*Math.sin(t)]))}
   return o;
+}
+function pickImage(cb){
+  const inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.style.display="none";document.body.appendChild(inp);
+  inp.onchange=()=>{
+    const f=inp.files&&inp.files[0];inp.remove();if(!f)return;
+    const u=URL.createObjectURL(f),im=new Image();
+    im.onerror=()=>{URL.revokeObjectURL(u);alert("مقدرتش أفتح الصورة دي")};
+    im.onload=()=>{
+      URL.revokeObjectURL(u);
+      const m=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(1,Math.round(im.naturalWidth*m)),h=Math.max(1,Math.round(im.naturalHeight*m));
+      const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");
+      let src;
+      if(f.type==="image/png"){g.drawImage(im,0,0,w,h);src=c.toDataURL("image/png");if(src.length>7e5)src=null}
+      if(!src){g.fillStyle="#fff";g.fillRect(0,0,w,h);g.drawImage(im,0,0,w,h);src=c.toDataURL("image/jpeg",.82)}
+      if(src.length>2.4e6){alert("الصورة كبيرة قوي");return}
+      cb(src,w,h);
+    };
+    im.src=u;
+  };
+  inp.click();
+}
+function imgStroke(src,w,h,v,W,H){
+  const sc=Math.min(W*.6/w,H*.6/h)/v.s,ww=w*sc,hh=h*sc,cx=v.x+W/(2*v.s),cy=v.y+H/(2*v.s);
+  return{id:"i"+Date.now().toString(36)+rnd(4),t:"img",c:"#000000",w:1,pts:[[+(cx-ww/2).toFixed(1),+(cy-hh/2).toFixed(1)],[+(cx+ww/2).toFixed(1),+(cy+hh/2).toFixed(1)]],src};
 }
 function fitView(strokes,W,H){
   if(!strokes.length)return{x:-W/2,y:-H/2,s:1};
@@ -3871,7 +3907,7 @@ function boardBar(bar,ts,A,o){
    +'<div class="bp" data-p="col"><div class="bpl">'+PAL.map(c=>'<button data-c="'+c+'" style="background:'+c+'"></button>').join("")+'</div><label class="bcu">لون تاني من عندك <input type="color"></label></div>'
    +'<div class="bp" data-p="bg"><div class="bgrid bgg">'+BGS.map((g,i)=>'<button data-g="'+i+'"><span class="bgp" style="'+prev(g)+'"></span><small>'+g.n+'</small></button>').join("")+'</div></div>'
    +'<div class="bp" data-p="shp"><div class="bgrid">'+SH.map(s=>btn('data-sh="'+s+'"',SHN[s][0],SHN[s][1])).join("")+'</div>'+size+'</div>'
-   +'<div class="bp" data-p="tl"><div class="bgrid">'+btn('data-b="l"',"🔴","ليزر")+(o.pc?btn('data-b="h"',"✋","تحريك"):"")+btn('data-a="fit"',"⌂","ملاءمة المحتوى")+btn('data-a="clear"',"🗑","مسح الكل")
+   +'<div class="bp" data-p="tl"><div class="bgrid">'+btn('data-b="l"',"🔴","ليزر")+(o.pc?btn('data-b="h"',"✋","تحريك"):"")+btn('data-a="img"',"📷","صورة")+btn('data-a="fit"',"⌂","ملاءمة المحتوى")+btn('data-a="clear"',"🗑","مسح الكل")
    +(o.pc?btn('data-a="save"',"💾","حفظ صورة")+btn('data-a="full"',"⛶","شاشة كاملة"):"")+(o.hide?btn('data-a="hide"',"⌃","إخفاء الشريط"):"")+'</div>'+size+'</div></div>';
   const pn=bar.querySelector(".bpn");let tab=null;
   const key=()=>BKINDS.includes(ts.t)?ts.t:ts.t==="e"?"e":"pen";
@@ -3935,6 +3971,7 @@ function hostBoard(H){
   }
   addEventListener("resize",()=>{if(B.open)resize()});
   const render=()=>{if(B.open)renderAll(cb.getContext("2d"),B.strokes,B.v,k,cb.width,cb.height,BGS[B.bg])};
+  addEventListener("ps-img",()=>render());
   function liveDraw(s,eraser){
     const g=cvl.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cvl.width,cvl.height);
     if(s)drawStroke(g,s,B.v,k,BGS[B.bg]);
@@ -3971,6 +4008,7 @@ function hostBoard(H){
   const A={
     undo,redo,clear:clearAll,bg:()=>setBg(B.bg+1),setbg:i=>setBg(i),getbg:()=>B.bg,
     fit:()=>{B.v=fitView(B.strokes,W,Hh);render()},
+    img:()=>pickImage((src,w,h)=>{const s=cleanStroke(imgStroke(src,w,h,B.v,W,Hh));if(s){seen.add(s.id);addS(s)}}),
     close:()=>closeB(true),
     hide:()=>{bar.style.display="none";$("wbshow").style.display="block"},
     full:()=>{try{document.fullscreenElement?document.exitFullscreen():wb.requestFullscreen()}catch(e){}},
@@ -4106,6 +4144,7 @@ function tabletBoard(T){
     render();
   }
   addEventListener("resize",()=>{if(isOn){resize();sendView()}});
+  addEventListener("ps-img",()=>{if(typeof render==="function")render()});
   function render(){
     if(!W)return;cb.style.transform=cvl.style.transform="";rv={...S.v};
     renderAll(cb.getContext("2d"),S.strokes,S.v,k,cb.width,cb.height,BGS[S.bg]);
@@ -4130,6 +4169,7 @@ function tabletBoard(T){
     undo:()=>T.cmd({k:"wundo"}),redo:()=>T.cmd({k:"wredo"}),
     bg:()=>T.cmd({k:"wbg",d:1}),setbg:i=>T.cmd({k:"wbg",bg:i}),getbg:()=>S.bg,
     fit:()=>commitView(fitView(S.strokes,W,Hh)),
+    img:()=>pickImage((src,w,h)=>{const s=cleanStroke(imgStroke(src,w,h,S.v,W,Hh));if(!s)return;S.strokes.push(s);render();const m={k:"wend",id:s.id,s};pend.push(m);T.cmd(m)}),
     clear:()=>{if(S.strokes.length&&confirm("تمسحي السبورة كلها؟ (تقدري تعملي تراجع)"))T.cmd({k:"wclear"})},
     close:()=>T.cmd({k:"wmode",on:false}),
     hide:()=>{bar.style.display="none";$("tbshow").style.display="block";setTimeout(resize,50)},
