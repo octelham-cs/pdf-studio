@@ -3876,6 +3876,32 @@ function imgStroke(src,w,h,v,W,H){
   const sc=Math.min(W*.6/w,H*.6/h)/v.s,ww=w*sc,hh=h*sc,cx=v.x+W/(2*v.s),cy=v.y+H/(2*v.s);
   return{id:"i"+Date.now().toString(36)+rnd(4),t:"img",c:"#000000",w:1,pts:[[+(cx-ww/2).toFixed(1),+(cy-hh/2).toFixed(1)],[+(cx+ww/2).toFixed(1),+(cy+hh/2).toFixed(1)]],src};
 }
+const setPts=(s,p)=>{s.pts=p;if("_b" in s)s._b=null};
+function okPts(p){
+  if(!Array.isArray(p)||p.length!==2)return null;const q=[];
+  for(const a of p){if(!Array.isArray(a)||!isFinite(a[0])||!isFinite(a[1])||Math.abs(a[0])>1e6||Math.abs(a[1])>1e6)return null;q.push([+(+a[0]).toFixed(1),+(+a[1]).toFixed(1)])}
+  if(q[1][0]-q[0][0]<5||q[1][1]-q[0][1]<5)return null;return q;
+}
+function imgAt(list,q){for(let i=list.length-1;i>=0;i--){const s=list[i];if(s.t==="img"&&q[0]>=s.pts[0][0]&&q[0]<=s.pts[1][0]&&q[1]>=s.pts[0][1]&&q[1]<=s.pts[1][1])return s}return null}
+function cornerAt(s,q,v){
+  if(!s||s.t!=="img")return -1;const r=30/v.s,C=[[0,0],[1,0],[1,1],[0,1]];
+  for(let i=0;i<4;i++){const x=s.pts[C[i][0]][0],y=s.pts[C[i][1]][1];if(Math.hypot(q[0]-x,q[1]-y)<r)return i}return -1;
+}
+function dragPts(m,q,v){
+  const o=m.o,dx=q[0]-m.q0[0],dy=q[1]-m.q0[1];
+  if(m.mode==="mv")return[[o[0][0]+dx,o[0][1]+dy],[o[1][0]+dx,o[1][1]+dy]].map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]);
+  const C=[[0,0],[1,0],[1,1],[0,1]],ci=m.ci,ax=o[1-C[ci][0]][0],ay=o[1-C[ci][1]][1],asp=(o[1][0]-o[0][0])/(o[1][1]-o[0][1]),mn=40/v.s;
+  const sx=C[ci][0]?1:-1,sy=C[ci][1]?1:-1;
+  let w=Math.max((q[0]-ax)*sx,((q[1]-ay)*sy)*asp,mn*asp,mn),h=w/asp;
+  const x1=ax+sx*w,y1=ay+sy*h;
+  return[[Math.min(ax,x1),Math.min(ay,y1)],[Math.max(ax,x1),Math.max(ay,y1)]].map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]);
+}
+function selFrame(g,s,v,k){
+  const sc=v.s*k,x=(s.pts[0][0]-v.x)*sc,y=(s.pts[0][1]-v.y)*sc,w=(s.pts[1][0]-s.pts[0][0])*sc,h=(s.pts[1][1]-s.pts[0][1])*sc;
+  g.save();g.setLineDash([8*k,6*k]);g.lineWidth=2*k;g.strokeStyle="#38bdf8";g.strokeRect(x,y,w,h);g.setLineDash([]);
+  g.fillStyle="#fff";for(const[a,b]of[[x,y],[x+w,y],[x+w,y+h],[x,y+h]]){g.beginPath();g.arc(a,b,9*k,0,7);g.fill();g.stroke()}
+  g.restore();
+}
 function fitView(strokes,W,H){
   if(!strokes.length)return{x:-W/2,y:-H/2,s:1};
   let a=1e18,b=1e18,c=-1e18,d=-1e18;
@@ -3885,8 +3911,8 @@ function fitView(strokes,W,H){
 }
 /* شريط الأدوات المشترك */
 function boardBar(bar,ts,A,o){
-  const NM={pen:"قلم",marker:"ماركر",neon:"نيون",chalk:"طباشير",hl:"هايلايتر",s:"أشكال",l:"ليزر",e:"ممحاة",h:"تحريك"};
-  const IC={pen:"✒️",marker:"🖊",neon:"✨",chalk:"🧱",hl:"🖍",l:"🔴",e:"🧽",h:"✋"};
+  const NM={m:"صورة",pen:"قلم",marker:"ماركر",neon:"نيون",chalk:"طباشير",hl:"هايلايتر",s:"أشكال",l:"ليزر",e:"ممحاة",h:"تحريك"};
+  const IC={m:"✥",pen:"✒️",marker:"🖊",neon:"✨",chalk:"🧱",hl:"🖍",l:"🔴",e:"🧽",h:"✋"};
   const SH=["line","arrow","rect","ellipse"],SHN={line:["╱","خط مستقيم"],arrow:["➚","سهم"],rect:["▭","مستطيل"],ellipse:["◯","دايرة"]};
   const TABS=[["pen","✏️","الأقلام"],["col","🎨","الألوان"],["bg","🖼","الخلفية"],["shp","📐","الأشكال"],["tl","🧰","أدوات"]];
   const btn=(attr,ic,lb)=>'<button '+attr+'><b>'+ic+'</b><small>'+lb+'</small></button>';
@@ -3907,7 +3933,7 @@ function boardBar(bar,ts,A,o){
    +'<div class="bp" data-p="col"><div class="bpl">'+PAL.map(c=>'<button data-c="'+c+'" style="background:'+c+'"></button>').join("")+'</div><label class="bcu">لون تاني من عندك <input type="color"></label></div>'
    +'<div class="bp" data-p="bg"><div class="bgrid bgg">'+BGS.map((g,i)=>'<button data-g="'+i+'"><span class="bgp" style="'+prev(g)+'"></span><small>'+g.n+'</small></button>').join("")+'</div></div>'
    +'<div class="bp" data-p="shp"><div class="bgrid">'+SH.map(s=>btn('data-sh="'+s+'"',SHN[s][0],SHN[s][1])).join("")+'</div>'+size+'</div>'
-   +'<div class="bp" data-p="tl"><div class="bgrid">'+btn('data-b="l"',"🔴","ليزر")+(o.pc?btn('data-b="h"',"✋","تحريك"):"")+btn('data-a="img"',"📷","صورة")+btn('data-a="fit"',"⌂","ملاءمة المحتوى")+btn('data-a="clear"',"🗑","مسح الكل")
+   +'<div class="bp" data-p="tl"><div class="bgrid">'+btn('data-b="l"',"🔴","ليزر")+(o.pc?btn('data-b="h"',"✋","تحريك"):"")+btn('data-a="img"',"📷","صورة")+btn('data-b="m"',"✥","تحريك الصور")+btn('data-a="fit"',"⌂","ملاءمة المحتوى")+btn('data-a="clear"',"🗑","مسح الكل")
    +(o.pc?btn('data-a="save"',"💾","حفظ صورة")+btn('data-a="full"',"⛶","شاشة كاملة"):"")+(o.hide?btn('data-a="hide"',"⌃","إخفاء الشريط"):"")+'</div>'+size+'</div></div>';
   const pn=bar.querySelector(".bpn");let tab=null;
   const key=()=>BKINDS.includes(ts.t)?ts.t:ts.t==="e"?"e":"pen";
@@ -3930,7 +3956,7 @@ function boardBar(bar,ts,A,o){
     pn.classList.toggle("on",!!tab);refresh();
   };
   const save=()=>{store.set(o.key,JSON.stringify(ts));A.changed&&A.changed()};
-  const pickDraw=()=>{if(["e","l","h"].includes(ts.t))ts.t=ts.prev&&!["e","l","h"].includes(ts.prev)?ts.prev:"pen"};
+  const pickDraw=()=>{if(["e","l","h","m"].includes(ts.t))ts.t=ts.prev&&!["e","l","h","m"].includes(ts.prev)?ts.prev:"pen"};
   bar.addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;
     const d=b.dataset;
@@ -3940,7 +3966,7 @@ function boardBar(bar,ts,A,o){
     if(d.sh){ts.t="s";ts.shape=d.sh;save();openTab(null);return}
     if(d.b){
       if(d.b==="e"&&ts.t==="e")ts.t=ts.prev&&ts.prev!=="e"?ts.prev:"pen";
-      else{if(d.b==="e")ts.prev=ts.t;ts.t=d.b}
+      else{if(["e","m"].includes(d.b)&&!["e","l","h","m"].includes(ts.t))ts.prev=ts.t;ts.t=d.b}
       save();openTab(null);return;
     }
     if(d.a){if(tab)openTab(null);A[d.a]&&A[d.a]()}
@@ -3970,6 +3996,9 @@ function hostBoard(H){
     render();
   }
   addEventListener("resize",()=>{if(B.open)resize()});
+  let sel=null;
+  const frame=()=>{const g=cvl.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cvl.width,cvl.height);const s=ts.t==="m"&&B.strokes.find(x=>x.id===sel);if(s)selFrame(g,s,B.v,k)};
+  function applyM(id,p){const s=B.strokes.find(x=>x.id===id);if(!s)return;setPts(s,p.map(a=>a.slice()));send({k:"wd",upd:[{id,pts:s.pts}]})}
   const render=()=>{if(B.open)renderAll(cb.getContext("2d"),B.strokes,B.v,k,cb.width,cb.height,BGS[B.bg])};
   addEventListener("ps-img",()=>render());
   function liveDraw(s,eraser){
@@ -3989,14 +4018,16 @@ function hostBoard(H){
   function undo(){
     const op=UB.pop();if(!op)return;RB.push(op);
     if(op.a){const ids=new Set(op.a.map(s=>s.id));B.strokes=B.strokes.filter(s=>!ids.has(s.id));send({k:"wd",del:[...ids]})}
+    else if(op.m)applyM(op.m.id,op.m.from);
     else{for(let j=op.d.length-1;j>=0;j--)op.d[j].slice().sort((a,b)=>a.i-b.i).forEach(x=>B.strokes.splice(Math.min(x.i,B.strokes.length),0,x.s));full()}
-    persist();render();
+    persist();render();frame();
   }
   function redo(){
     const op=RB.pop();if(!op)return;UB.push(op);
     if(op.a){B.strokes.push(...op.a);send({k:"wd",add:op.a})}
+    else if(op.m)applyM(op.m.id,op.m.to);
     else{const ids=new Set();op.d.forEach(l=>l.forEach(x=>ids.add(x.s.id)));B.strokes=B.strokes.filter(s=>!ids.has(s.id));send({k:"wd",del:[...ids]})}
-    persist();render();
+    persist();render();frame();
   }
   function clearAll(){if(B.strokes.length)delIds(new Set(B.strokes.map(s=>s.id)))}
   const full=()=>send({k:"wfull",strokes:B.strokes,bg:B.bg});
@@ -4008,7 +4039,7 @@ function hostBoard(H){
   const A={
     undo,redo,clear:clearAll,bg:()=>setBg(B.bg+1),setbg:i=>setBg(i),getbg:()=>B.bg,
     fit:()=>{B.v=fitView(B.strokes,W,Hh);render()},
-    img:()=>pickImage((src,w,h)=>{const s=cleanStroke(imgStroke(src,w,h,B.v,W,Hh));if(s){seen.add(s.id);addS(s)}}),
+    img:()=>pickImage((src,w,h)=>{const s=cleanStroke(imgStroke(src,w,h,B.v,W,Hh));if(s){seen.add(s.id);addS(s);if(!["e","l","h","m"].includes(ts.t))ts.prev=ts.t;ts.t="m";sel=s.id;store.set("ps_b_pc",JSON.stringify(ts));bb.refresh();frame()}}),
     close:()=>closeB(true),
     hide:()=>{bar.style.display="none";$("wbshow").style.display="block"},
     full:()=>{try{document.fullscreenElement?document.exitFullscreen():wb.requestFullscreen()}catch(e){}},
@@ -4021,7 +4052,7 @@ function hostBoard(H){
       renderAll(c.getContext("2d"),B.strokes.map(s=>s),v,1,w,h,BGS[B.bg]);
       c.toBlob(bl=>{const u=URL.createObjectURL(bl),a=document.createElement("a");a.href=u;a.download="whiteboard.png";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)},"image/png");
     },
-    changed:()=>{}
+    changed:()=>frame()
   };
   const bb=boardBar(bar,ts,A,{pc:true,hide:true,key:"ps_b_pc"});
   $("wbshow").onclick=()=>{bar.style.display="";$("wbshow").style.display="none"};
@@ -4052,6 +4083,7 @@ function hostBoard(H){
     const q=wpt(e),t=ts.t;
     if(t==="l"){cur={laser:true};laserAt(e);return}
     if(t==="e"){cur={er:true,gid:"e"+Date.now()};eraseHit(q,cur.gid);liveDraw(null,q);return}
+    if(t==="m"){const sl=B.strokes.find(x=>x.id===sel),ci=cornerAt(sl,q,B.v),tg=ci>=0?sl:imgAt(B.strokes,q);sel=tg?tg.id:null;if(tg)cur={mv:{id:tg.id,mode:ci>=0?"rs":"mv",o:tg.pts.map(p=>p.slice()),q0:q,ci}};frame();return}
     const id="w"+Date.now().toString(36)+rnd(4),kind=t==="s"?"pen":t;
     const s={id,t:kind,c:ts.c,w:ts.sz[t==="s"?"pen":t]/B.v.s,pts:[q]};if(t==="s"){s.sh=1;cur={s,a:q,shape:true}}else cur={s};
     liveDraw(s);
@@ -4061,6 +4093,7 @@ function hostBoard(H){
     if(!cur)return;
     if(cur.laser){laserAt(e);return}
     const q=wpt(e);
+    if(cur.mv){const s=B.strokes.find(x=>x.id===cur.mv.id);if(s){setPts(s,dragPts(cur.mv,q,B.v));render();frame()}return}
     if(cur.er){eraseHit(q,cur.gid);liveDraw(null,q);return}
     if(cur.shape)cur.s.pts=shapeW(ts.shape,cur.a,q,B.v.s);
     else{const l=cur.s.pts[cur.s.pts.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])*B.v.s>=1.2)cur.s.pts.push(q)}
@@ -4070,6 +4103,7 @@ function hostBoard(H){
     if(pan){pan=null;return}
     const c=cur;cur=null;if(!c)return;
     if(c.laser){document.querySelectorAll(".rlaser").forEach(x=>x.remove());return}
+    if(c.mv){const s=B.strokes.find(x=>x.id===c.mv.id);if(s&&JSON.stringify(s.pts)!==JSON.stringify(c.mv.o)){UB.push({m:{id:s.id,from:c.mv.o,to:s.pts.map(p=>p.slice())}});RB=[];send({k:"wd",upd:[{id:s.id,pts:s.pts}]});persist()}frame();return}
     liveDraw(null);if(c.er)return;
     const s=cleanStroke(c.s);if(s){seen.add(s.id);addS(s)}
   };
@@ -4116,6 +4150,11 @@ function hostBoard(H){
       if(ids.size)delIds(ids,String(m.id));
     }else if(m.k==="wundo")undo();
     else if(m.k==="wredo")redo();
+    else if(m.k==="wimg"){
+      const s=B.strokes.find(x=>x.id===m.id&&x.t==="img"),p=okPts(m.pts);if(!s||!p)return;
+      const from=s.pts.map(a=>a.slice());setPts(s,p);UB.push({m:{id:s.id,from,to:p.map(a=>a.slice())}});RB=[];
+      send({k:"wd",upd:[{id:s.id,pts:p}]});persist();render();frame();
+    }
     else if(m.k==="wclear")clearAll();
     else if(m.k==="wbg")setBg(m.d?B.bg+(m.d|0):(+m.bg|0),true);
     else if(m.k==="wlaser"){
@@ -4148,8 +4187,10 @@ function tabletBoard(T){
   function render(){
     if(!W)return;cb.style.transform=cvl.style.transform="";rv={...S.v};
     renderAll(cb.getContext("2d"),S.strokes,S.v,k,cb.width,cb.height,BGS[S.bg]);
-    liveClear();
+    liveClear();tframe();
   }
+  let sel=null;
+  function tframe(){if(ts.t!=="m")return;const s=S.strokes.find(x=>x.id===sel);if(s)selFrame(cvl.getContext("2d"),s,S.v,k)}
   const liveClear=()=>{const q=cvl.getContext("2d");q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,cvl.width,cvl.height)};
   function liveDraw(s,er){
     liveClear();const q=cvl.getContext("2d");
@@ -4169,11 +4210,11 @@ function tabletBoard(T){
     undo:()=>T.cmd({k:"wundo"}),redo:()=>T.cmd({k:"wredo"}),
     bg:()=>T.cmd({k:"wbg",d:1}),setbg:i=>T.cmd({k:"wbg",bg:i}),getbg:()=>S.bg,
     fit:()=>commitView(fitView(S.strokes,W,Hh)),
-    img:()=>pickImage((src,w,h)=>{const s=cleanStroke(imgStroke(src,w,h,S.v,W,Hh));if(!s)return;S.strokes.push(s);render();const m={k:"wend",id:s.id,s};pend.push(m);T.cmd(m)}),
+    img:()=>pickImage((src,w,h)=>{const s=cleanStroke(imgStroke(src,w,h,S.v,W,Hh));if(!s)return;S.strokes.push(s);if(!["e","l","h","m"].includes(ts.t))ts.prev=ts.t;ts.t="m";sel=s.id;store.set("ps_b_tab",JSON.stringify(ts));bb.refresh();render();const m={k:"wend",id:s.id,s};pend.push(m);T.cmd(m)}),
     clear:()=>{if(S.strokes.length&&confirm("تمسحي السبورة كلها؟ (تقدري تعملي تراجع)"))T.cmd({k:"wclear"})},
     close:()=>T.cmd({k:"wmode",on:false}),
     hide:()=>{bar.style.display="none";$("tbshow").style.display="block";setTimeout(resize,50)},
-    changed:()=>{}
+    changed:()=>{liveClear();tframe()}
   };
   const bb=boardBar(bar,ts,A,{hide:true,key:"ps_b_tab"});
   $("tbshow").onclick=()=>{bar.style.display="";$("tbshow").style.display="none";setTimeout(resize,50)};
@@ -4202,6 +4243,7 @@ function tabletBoard(T){
     if(t==="h")return;
     if(t==="l"){cur={pid:e.pointerId,laser:true};T.cmd({k:"wlaser",x:q[0],y:q[1]});return}
     if(t==="e"){cur={pid:e.pointerId,er:true,id:"e"+rid(8)};T.cmd({k:"werase",id:cur.id,r:ts.sz.e/S.v.s,pts:[q]});liveDraw(null,q);return}
+    if(t==="m"){const sl=S.strokes.find(x=>x.id===sel),ci=cornerAt(sl,q,S.v),tg=ci>=0?sl:imgAt(S.strokes,q);sel=tg?tg.id:null;if(tg)cur={pid:e.pointerId,mv:{id:tg.id,mode:ci>=0?"rs":"mv",o:tg.pts.map(p=>p.slice()),q0:q,ci}};liveClear();tframe();return}
     const id="t"+Date.now().toString(36)+rid(4),kind=t==="s"?"pen":t;
     const s={id,t:kind,c:ts.c,w:ts.sz[t==="s"?"pen":t]/S.v.s,pts:[q]};
     cur={pid:e.pointerId,s,sent:0,a:q,ref:q,shape:t==="s"};if(t==="s")s.sh=1;
@@ -4218,6 +4260,7 @@ function tabletBoard(T){
       return;
     }
     const c=cur;if(!c||e.pointerId!==c.pid)return;
+    if(c.mv){const s=S.strokes.find(x=>x.id===c.mv.id);if(s){setPts(s,dragPts(c.mv,wp(e),S.v));if(!c.raf)c.raf=requestAnimationFrame(()=>{c.raf=0;render()})}return}
     let evs=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!evs.length)evs=[e];
     if(c.laser){const now=Date.now();if(now-lastSend>30){lastSend=now;const q=wp(e);T.cmd({k:"wlaser",x:q[0],y:q[1]})}return}
     if(c.er){const pts=evs.map(wp);T.cmd({k:"werase",id:c.id,r:ts.sz.e/S.v.s,pts});liveDraw(null,pts[pts.length-1]);return}
@@ -4247,6 +4290,7 @@ function tabletBoard(T){
     }
     const c=cur;if(!c||e.pointerId!==c.pid)return;
     clearTimeout(c.ht);cur=null;
+    if(c.mv){cancelAnimationFrame(c.raf||0);const s=S.strokes.find(x=>x.id===c.mv.id);render();if(s&&JSON.stringify(s.pts)!==JSON.stringify(c.mv.o))T.cmd({k:"wimg",id:s.id,pts:s.pts});return}
     if(c.laser){T.cmd({k:"wlaser",off:1});return}
     if(c.er){liveClear();return}
     const s=cleanStroke(c.s);liveClear();if(!s)return;
@@ -4281,6 +4325,7 @@ function tabletBoard(T){
       if(Array.isArray(m.ack))pend=pend.filter(p=>!m.ack.includes(p.id));
       let dirty=false;
       if(Array.isArray(m.del)&&m.del.length){const d=new Set(m.del);S.strokes=S.strokes.filter(s=>!d.has(s.id));dirty=true}
+      if(Array.isArray(m.upd))for(const u of m.upd){const s=u&&S.strokes.find(x=>x.id===u.id&&x.t==="img"),p=s&&okPts(u.pts);if(p){setPts(s,p);dirty=true}}
       if(Array.isArray(m.add)){
         const have=new Set(S.strokes.map(s=>s.id));
         for(const a of m.add){const s=cleanStroke(a);if(s&&!have.has(s.id)){S.strokes.push(s);if(isOn&&!dirty)drawStroke(cb.getContext("2d"),s,S.v,k,BGS[S.bg])}}
