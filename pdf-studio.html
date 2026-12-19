@@ -397,6 +397,7 @@ html.present #pexit{display:block}
 html.present header,html.present #th,html.present #zm,html.present #pn,html.present #pnc,html.present #wbbar,html.present #wbshow,html.present #tbx,html.present #more{display:none!important}
 html.present #st{padding:10px 8px}
 html.present #msg{display:none!important}
+#tms{font-size:11px;font-weight:700;margin-inline-end:6px;direction:ltr;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -4409,7 +4410,7 @@ function tabletBoard(T){
         },600);
       }
     }
-    const now=Date.now();if(now-lastSend>40){lastSend=now;sendLive(c)}
+    const now=Date.now();if(now-lastSend>16){lastSend=now;sendLive(c)}
     liveDraw(c.s);
   });
   const up=e=>{
@@ -4742,6 +4743,7 @@ function host(){
     else if(m.k==="redo")redo();
     else if(m.k==="blank")newBlank();
     else if(m.k==="laser")laser(m);
+    else if(m.k==="ping")hsend({k:"pong",t:m.t});
     else if(m.k==="pres")setPresent(!!m.on,false);
     else if(m.k==="rec"){if(m.op==="stop")recStop();else if(m.op==="pause")recPause(true);else if(m.op==="resume")recPause(false)}
     else if(m.k==="clip"){if([m.x0,m.y0,m.x1,m.y1].every(isFinite)&&typeof m.key==="string")clipPage(m.key,+m.x0,+m.y0,+m.x1,+m.y1)}
@@ -4789,7 +4791,7 @@ function tablet(urlCode,urlSecret){
           <button data-tab="pen"><b>✏️</b><small>الأقلام</small></button><button data-tab="col"><b>🎨</b><small>الألوان</small></button><button data-tab="shp"><b>📐</b><small>أشكال</small></button><button data-tab="pg"><b>📄</b><small>الصفحة</small></button><button data-tab="tl"><b>🧰</b><small>أدوات</small></button>
         </div>
         <div class="bq"><button id="tpv"><b>›</b><small>السابقة</small></button><span id="tnav"></span><button id="tnx"><b>‹</b><small>التالية</small></button></div>
-        <button id="twb"><b>🎓</b><small>سبورة</small></button><span id="tdot"></span>
+        <button id="twb"><b>🎓</b><small>سبورة</small></button><span id="tdot"></span><small id="tms"></small>
       </div>
       <div class="bpn">
         <div class="bp" data-p="pen"><div class="bgrid">
@@ -4876,7 +4878,22 @@ function tablet(urlCode,urlSecret){
   $("tsf").oninput=e=>{tp.sz.f=+e.target.value;savePen();tools()};
   $("tspoff").onclick=()=>{psp={...psp,on:false};paintTabSp();cmd({k:"psp",sp:psp});openTab(null)};
   $("ttm").onclick=()=>{openTab(null);TMT.menu()};
-  let presOn=false;
+  let presOn=false,rtt=0,relay=false;
+  function showNet(){
+    const e=$("tms");if(!e)return;
+    if(!okd){e.textContent="";return}
+    e.textContent=(relay?"🌐 ":"⚡ ")+rtt+"ms";e.style.color=rtt<80?"#16a34a":rtt<200?"#d97706":"#dc2626";
+    e.title=relay?"الاتصال عن طريق سيرفر وسيط، ممكن يبقى أبطأ. جربي نفس شبكة الواي فاي للجهازين.":"اتصال مباشر بين الجهازين";
+  }
+  setInterval(()=>{if(okd&&conn&&conn.open)cmd({k:"ping",t:Date.now()})},2000);
+  setInterval(async()=>{
+    try{
+      if(!okd||!conn||!conn.peerConnection)return;
+      const st=await conn.peerConnection.getStats();const cand={};let sel=null;
+      st.forEach(r=>{if(r.type==="local-candidate"||r.type==="remote-candidate")cand[r.id]=r;if(r.type==="candidate-pair"&&r.nominated&&r.state==="succeeded")sel=r});
+      if(sel){const a=cand[sel.localCandidateId],b=cand[sel.remoteCandidateId];relay=!!((a&&a.candidateType==="relay")||(b&&b.candidateType==="relay"));showNet()}
+    }catch(e){}
+  },5000);
   $("tpres").onclick=()=>{cmd({k:"pres",on:!presOn});openTab(null)};
   const rch=document.createElement("div");rch.className="recb";rch.style.display="none";rch.innerHTML='<span id="rcs"></span><button id="rcp">⏸</button><button id="rcx">⏹</button>';root.append(rch);
   let recS={on:false,paused:false,sec:0,t:0};
@@ -4985,7 +5002,7 @@ function tablet(urlCode,urlSecret){
     if(c.clip){clipDraw(c,pt(e));return}
     if(c.spot){setPsp(pt(e));return}
     if(c.laser){const now=Date.now();if(now-lastSend>30){lastSend=now;const q=pt(e);cmd({k:"laser",key:c.key,x:q[0],y:q[1]})}return}
-    if(c.shape){let q=pt(e);c.s.pts=shapePts(tp.shape,c.a,q);const now=Date.now();if(now-lastSend>40){lastSend=now;sendLive(c)}req();return}
+    if(c.shape){let q=pt(e);c.s.pts=shapePts(tp.shape,c.a,q);const now=Date.now();if(now-lastSend>16){lastSend=now;sendLive(c)}req();return}
     let evs=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!evs.length)evs=[e];
     if(c.er){
       const pts=evs.map(pt);c.at=pts[pts.length-1];
@@ -5002,7 +5019,7 @@ function tablet(urlCode,urlSecret){
       if(last&&Math.hypot(last[0]-c.ref[0],last[1]-c.ref[1])>.006){c.ref=last;clearTimeout(c.ht);
         if(!c.straight)c.ht=setTimeout(()=>{if(cur_===c&&a.length>6){c.straight=true;c.s.pts=[a[0],a[a.length-1]];if(navigator.vibrate)navigator.vibrate(15);sendLive(c,true);req()}},600)}
       const now=Date.now();
-      if(now-lastSend>40){lastSend=now;sendLive(c)}
+      if(now-lastSend>16){lastSend=now;sendLive(c)}
     }
     req();
   });
@@ -5067,6 +5084,7 @@ function tablet(urlCode,urlSecret){
   function on(m){
     if(typeof m.k==="string"&&m.k[0]==="w"){BW.on(m);return}
     if(m.k==="psp"){const s=okPsp(m.sp);if(s){psp=s;paintTabSp()}return}
+    if(m.k==="pong"){rtt=Date.now()-(+m.t||0);showNet();return}
     if(m.k==="pres"){presOn=!!m.on;$("tpres").classList.toggle("a",presOn);return}
     if(m.k==="rec"){recS={on:!!m.on,paused:!!m.paused,sec:+m.sec||0,t:Date.now()};rpaint();return}
     if(m.k==="ok"){okd=true;store.set("ps_t_secret",m.secret);show(true);wake();pend.forEach(x=>cmd(x));BW.resend()}
