@@ -410,6 +410,21 @@ html.present #msg{display:none!important}
 #bles.rec{background:#dc2626;color:#fff}#bles.rec small,#bles.rec b{color:#fff}
 html.present #lesp,html.present #bles{display:none!important}
 #lesp button b{font-size:20px;line-height:1}#lesp button small{font-size:11px;white-space:nowrap;line-height:1.1}
+
+#recdlg{position:fixed;inset:0;z-index:120;background:rgba(2,6,14,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+#recdlg .rdb{background:var(--pn,#fff);color:var(--tx,#111);border:1px solid var(--bd,#ddd);border-radius:18px;padding:16px 18px;width:min(440px,100%);max-height:92vh;overflow:auto;direction:rtl;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+#recdlg h3{margin:0 0 10px;font-size:18px}
+#recdlg .rdr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd,#e5e7eb)}
+#recdlg .rdr>span{flex:1}
+#recdlg .rdr.sub{padding-right:28px}
+#recdlg select{max-width:55%;height:38px;border-radius:10px;border:1px solid var(--bd,#ccc);padding:0 8px;background:transparent;color:inherit;font:inherit}
+#recdlg input[type=checkbox]{width:20px;height:20px}
+#recdlg .rdn{font-size:12px;opacity:.75;margin:10px 0}
+#recdlg .rdr.end{border:0;justify-content:flex-end}
+#recdlg button{height:44px;padding:0 16px;border-radius:12px;font:inherit;font-weight:700}
+#recdlg button.go{background:#dc2626;color:#fff;border:0}
+#reccd{position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;font:800 160px system-ui;color:#fff;background:rgba(2,6,14,.45);text-shadow:0 6px 30px rgba(0,0,0,.6);pointer-events:none}
+html.present #recdlg{display:none}
 </style>
 </head>
 <body>
@@ -4550,19 +4565,57 @@ function host(){
   function recPause(p){if(!rec||rec.paused===p)return;try{p?rec.mr.pause():rec.mr.resume()}catch(e){return}
     if(p)rec.acc+=(Date.now()-rec.t0)/1000;else rec.t0=Date.now();rec.paused=p;recUI();hsend(recState())}
   function recStop(){if(!rec)return;try{rec.mr.state!=="inactive"&&rec.mr.stop()}catch(e){}}
-  async function recStart(){
+  const RS0={mic:true,micId:"",sys:true,q:2.2,fps:30,cd:true};
+  const recCfg=()=>{try{return Object.assign({},RS0,JSON.parse(store.get("ps_rec")||"{}"))}catch(e){return{...RS0}}};
+  function recStart(){
     if(rec){recStop();return}
     if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia||typeof MediaRecorder==="undefined"){alert("تسجيل الشاشة مش متاح في المتصفح ده. افتحي الأداة من Chrome على اللابتوب.");return}
+    const c=recCfg(),old=document.getElementById("recdlg");if(old)old.remove();
+    const d=document.createElement("div");d.id="recdlg";
+    d.innerHTML='<div class="rdb"><h3>⏺ إعدادات التسجيل</h3>'
+      +'<label class="rdr"><input type="checkbox" id="rd_mic"><span>🎤 صوتي من الميكروفون</span></label>'
+      +'<div class="rdr sub" id="rd_micw"><span>الميكروفون</span><select id="rd_micid"><option value="">الافتراضي</option></select></div>'
+      +'<label class="rdr"><input type="checkbox" id="rd_sys"><span>🔊 صوت الكمبيوتر / التبويب (لو بتشغلي فيديو أو صوت)</span></label>'
+      +'<div class="rdr"><span>الجودة</span><select id="rd_q"><option value="1">منخفضة (ملف أصغر)</option><option value="2.2">متوسطة</option><option value="4">عالية (ملف أكبر)</option></select></div>'
+      +'<div class="rdr"><span>سلاسة الحركة</span><select id="rd_fps"><option value="15">15 إطار (أخف)</option><option value="30">30 إطار</option></select></div>'
+      +'<label class="rdr"><input type="checkbox" id="rd_cd"><span>⏳ عدّاد 3 ثواني قبل البدء</span></label>'
+      +'<p class="rdn">لما تدوسي "ابدأ"، المتصفح هيطلب منك تختاري إيه تسجلي، اختاري <b>This tab / هذا التبويب</b>. لو مش عاوزة صوت، شيلي العلامتين وهيتسجل صورة بس.</p>'
+      +'<div class="rdr end"><button id="rd_go" class="go">▶ ابدأ التسجيل</button><button id="rd_x">إلغاء</button></div></div>';
+    document.body.append(d);
+    const g=i=>document.getElementById(i);
+    g("rd_mic").checked=c.mic;g("rd_sys").checked=c.sys;g("rd_q").value=String(c.q);g("rd_fps").value=String(c.fps);g("rd_cd").checked=c.cd;
+    const mw=()=>{g("rd_micw").style.display=g("rd_mic").checked?"":"none"};g("rd_mic").onchange=mw;mw();
+    navigator.mediaDevices.enumerateDevices().then(l=>{let n=0;for(const x of l)if(x.kind==="audioinput"&&x.deviceId&&x.deviceId!=="default"&&x.deviceId!=="communications"){const o=document.createElement("option");o.value=x.deviceId;o.textContent=x.label||"ميكروفون "+(++n);g("rd_micid").append(o)}g("rd_micid").value=c.micId}).catch(()=>{});
+    g("rd_x").onclick=()=>d.remove();d.addEventListener("pointerdown",e=>{if(e.target===d)d.remove()});
+    g("rd_go").onclick=()=>{
+      const n={mic:g("rd_mic").checked,micId:g("rd_micid").value,sys:g("rd_sys").checked,q:+g("rd_q").value,fps:+g("rd_fps").value,cd:g("rd_cd").checked};
+      store.set("ps_rec",JSON.stringify(n));d.remove();recGo(n);
+    };
+  }
+  async function recGo(o){
     let disp,mic=null;
-    try{disp=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:false,preferCurrentTab:true,selfBrowserSurface:"include"})}catch(e){return}
-    try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){}
-    if(!mic)alert("مفيش إذن للميكروفون، التسجيل هيبقى من غير صوت. اسمحي للميكروفون من أيقونة القفل جنب الرابط لو عاوزة صوت.");
-    const stream=new MediaStream([...disp.getVideoTracks(),...(mic?mic.getAudioTracks():[])]);
+    try{disp=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:o.fps},audio:!!o.sys,preferCurrentTab:true,selfBrowserSurface:"include"})}catch(e){return}
+    if(o.mic){
+      try{mic=await navigator.mediaDevices.getUserMedia({audio:Object.assign({echoCancellation:true,noiseSuppression:true},o.micId?{deviceId:{exact:o.micId}}:{})})}
+      catch(e){alert("مفيش إذن للميكروفون، التسجيل هيبقى من غير صوتك. اسمحي للميكروفون من أيقونة القفل جنب الرابط، أو شيلي علامة الميكروفون من الإعدادات.")}
+    }
+    const aTracks=[];let actx=null;
+    const sysA=disp.getAudioTracks(),micA=mic?mic.getAudioTracks():[];
+    if(sysA.length&&micA.length){
+      try{actx=new(window.AudioContext||window.webkitAudioContext)();const dest=actx.createMediaStreamDestination();
+        actx.createMediaStreamSource(new MediaStream(sysA)).connect(dest);actx.createMediaStreamSource(new MediaStream(micA)).connect(dest);aTracks.push(...dest.stream.getAudioTracks())}
+      catch(e){aTracks.push(...micA)}
+    }else aTracks.push(...sysA,...micA);
+    if(o.cd){
+      await new Promise(res=>{const cd=document.createElement("div");cd.id="reccd";document.body.append(cd);let k=3;cd.textContent=k;
+        const iv=setInterval(()=>{k--;if(k<=0){clearInterval(iv);cd.remove();setTimeout(res,150)}else cd.textContent=k},1000)});
+    }
+    const stream=new MediaStream([...disp.getVideoTracks(),...aTracks]);
     const mime=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(m=>MediaRecorder.isTypeSupported(m))||"";
-    const mr=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:2.2e6}:{});
+    const mr=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:o.q*1e6}:{});
     const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
     mr.onstop=()=>{
-      stream.getTracks().forEach(t=>t.stop());if(mic)mic.getTracks().forEach(t=>t.stop());
+      stream.getTracks().forEach(t=>t.stop());disp.getTracks().forEach(t=>t.stop());if(mic)mic.getTracks().forEach(t=>t.stop());if(actx)try{actx.close()}catch(e){}
       const b=new Blob(chunks,{type:mr.mimeType||"video/webm"}),d=new Date(),p2=n=>String(n).padStart(2,"0");
       const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="lesson-"+d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())+"-"+p2(d.getHours())+p2(d.getMinutes())+".webm";
       document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},60000);
