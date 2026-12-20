@@ -1038,7 +1038,7 @@ async function flatPage(p,out){
   const w=c2.width/S,h=c2.height/S;
   out.addPage([w,h]).drawImage(img,{x:0,y:0,width:w,height:h});
 }
-const KW={p:.0009,n:.0007,m:.0009,c:.0009,h:.0022,e:.0035};
+const KW={g:.0011,k:.0013,p:.0009,n:.0007,m:.0009,c:.0009,h:.0022,e:.0035};
 const penW=t=>KW[t]*pen.sz[t];
 const SWP={p:["#111827","#ffffff","#ef4444","#f97316","#facc15","#22c55e","#3b82f6","#ec4899"],h:["#ffeb00","#3ddc84","#ff4fa3","#38bdf8","#ff9f1a","#b46bff","#22e6e6","#ff5c5c"]};
 let pen={t:"p",cp:"#111827",ch:"#ffeb00",sz:{p:7,n:5,m:14,c:12,h:14,e:12}};
@@ -1079,6 +1079,23 @@ function strokeIt(g,pts,t,c,lw,W,H,mul,rot){
       g.beginPath();g.moveTo(a[0]+nx,a[1]+ny);g.lineTo(b[0]+nx,b[1]+ny);g.lineTo(b[0]-nx,b[1]-ny);g.lineTo(a[0]-nx,a[1]-ny);g.closePath();g.fill();
     }
     g.lineWidth=Math.max(1,lw*.12);g.beginPath();P.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();
+    g.restore();return;
+  }
+  if(t==="g"||t==="k"){
+    const path=()=>{g.beginPath();g.moveTo(P[0][0],P[0][1]);if(P.length===1)g.lineTo(P[0][0]+.01,P[0][1]);else{for(let i=1;i<P.length-1;i++)g.quadraticCurveTo(P[i][0],P[i][1],(P[i][0]+P[i+1][0])/2,(P[i][1]+P[i+1][1])/2);g.lineTo(P[P.length-1][0],P[P.length-1][1])}};
+    const lay=(w,a,col)=>{g.globalAlpha=a;g.lineWidth=w;if(col)g.strokeStyle=col;path();g.stroke()};
+    if(t==="g"){
+      const mixW=(hex,k)=>{const n=parseInt(hex.slice(1),16),r=n>>16&255,gg=n>>8&255,b=n&255,m=v=>Math.round(v+(255-v)*k);return"rgb("+m(r)+","+m(gg)+","+m(b)+")"};
+      lay(lw*3.6,.17);lay(lw*2.3,.3);lay(lw*1.5,.6);lay(lw*.95,1,c);lay(lw*.32,.9,mixW(c,.65));
+    }else{
+      lay(lw*.9,.72);
+      let sd=Math.floor((P[0][0]*7919+P[0][1]*104729))%2147483647||7;const rn=()=>(sd=sd*48271%2147483647)/2147483647;
+      g.fillStyle=c;
+      for(let i=0;i<P.length-1;i++){
+        const a=P[i],q=P[i+1],d=Math.hypot(q[0]-a[0],q[1]-a[1]),n=Math.max(1,Math.round(d/Math.max(2,lw*.2)));
+        for(let j=0;j<n;j++){const u=j/n,x=a[0]+(q[0]-a[0])*u+(rn()-.5)*lw*1.7,y=a[1]+(q[1]-a[1])*u+(rn()-.5)*lw*1.7;g.globalAlpha=.3+rn()*.5;g.fillRect(x,y,Math.max(1,lw*.12*(.5+rn())),Math.max(1,lw*.12*(.5+rn())))}
+      }
+    }
     g.restore();return;
   }
   if(t==="p"&&inkStroke(g,P,lw)){g.restore();return}
@@ -4797,7 +4814,7 @@ function host(){
     if(!m||typeof m!=="object")return;
     if(typeof m.k==="string"&&m.k[0]==="w"){BD.on(m);return}
     if(m.k==="live"){
-      if(!Array.isArray(m.pts)||!["p","n","m","c","h"].includes(m.t)||!/^#[0-9a-f]{6}$/i.test(m.c))return;
+      if(!Array.isArray(m.pts)||!["p","n","m","c","h","g","k"].includes(m.t)||!/^#[0-9a-f]{6}$/i.test(m.c))return;
       if(!live||live.id!==m.id)live={id:m.id,key:m.key,s:{t:m.t,c:m.c,w:+m.w,pts:[]}};
       live.s.pts=live.s.pts.slice(0,+m.i||0).concat(m.pts);paintLive();
     }
@@ -4806,7 +4823,7 @@ function host(){
       live=null;
       if(!seen.has(m.id)){
         const p=findP(m.key),s=m.s;
-        if(p&&s&&["p","n","m","c","h"].includes(s.t)&&/^#[0-9a-f]{6}$/i.test(s.c)&&Array.isArray(s.pts)&&s.pts.length){
+        if(p&&s&&["p","n","m","c","h","g","k"].includes(s.t)&&/^#[0-9a-f]{6}$/i.test(s.c)&&Array.isArray(s.pts)&&s.pts.length){
           const pts=s.pts.map(a=>{const b=rotN({x:+a[0],y:+a[1],w:0,h:0},(4-p.rot)%4);return[+b.x.toFixed(4),+b.y.toFixed(4)]});
           commit(()=>{(p.ink=p.ink||[]).push({t:s.t,c:s.c,w:+s.w,pts})});
         }
@@ -4879,7 +4896,7 @@ function tablet(urlCode,urlSecret){
       </div>
       <div class="bpn">
         <div class="bp" data-p="pen"><div class="bgrid">
-          <button data-t="p" class="a"><b>✒️</b><small>قلم حبر</small></button><button data-t="n"><b>✏️</b><small>رصاص</small></button><button data-t="m"><b>🖊</b><small>ماركر</small></button><button data-t="c"><b>🖋</b><small>قلم خط</small></button><button data-t="h"><b>🖍</b><small>هايلايتر</small></button>
+          <button data-t="p" class="a"><b>✒️</b><small>قلم حبر</small></button><button data-t="n"><b>✏️</b><small>رصاص</small></button><button data-t="m"><b>🖊</b><small>ماركر</small></button><button data-t="c"><b>🖋</b><small>قلم خط</small></button><button data-t="g"><b>💡</b><small>نيون</small></button><button data-t="k"><b>🧱</b><small>طباشير</small></button><button data-t="h"><b>🖍</b><small>هايلايتر</small></button>
         </div><label class="bsl"><span>السُمك</span><input type="range" id="tsz" min="1" max="40"><i class="bsv" id="tsv"></i></label></div>
         <div class="bp" data-p="col"><div class="bpl" id="tsw"></div></div>
         <div class="bp" data-p="shp"><div class="bgrid">
@@ -4907,14 +4924,16 @@ function tablet(urlCode,urlSecret){
   let peer=null,conn=null,okd=false,retry=null,stopped=false;
   let P=null,pend=[],cur_=null,zoom=1,outbox=[];
   let side=store.get("ps_t_side")==="R"?"R":"L";
-  let tp={t:"p",cp:"#111827",ch:"#ffeb00",sz:{p:7,n:5,m:14,c:12,h:14,e:12}};
+  let tp={t:"p",cp:"#111827",ch:"#ffeb00",sz:{p:7,n:5,m:14,c:12,h:14,e:12,g:7,k:12}};
   try{const s=JSON.parse(store.get("ps_t_pen"));if(s&&s.sz)tp=s}catch(e){}
   if(!tp.sz.f)tp.sz.f=14;
+  if(!tp.sz.g)tp.sz.g=7;
+  if(!tp.sz.k)tp.sz.k=12;
   if(tp.t==="x")tp.t="p";
   const savePen=()=>store.set("ps_t_pen",JSON.stringify(tp));
   const col=()=>tp.t==="h"?tp.ch:tp.cp;
   const SH=["line","arrow","rect","ellipse"],SHN={line:"خط مستقيم",arrow:"سهم",rect:"مستطيل",ellipse:"دايرة"};
-  const NMT={x:"قص",f:"تركيز",p:"قلم حبر",n:"رصاص",m:"ماركر",c:"قلم خط",h:"هايلايتر",e:"ممحاة",l:"ليزر"};
+  const NMT={g:"نيون",k:"طباشير",x:"قص",f:"تركيز",p:"قلم حبر",n:"رصاص",m:"ماركر",c:"قلم خط",h:"هايلايتر",e:"ممحاة",l:"ليزر"};
   let tab=null;
   if(!SH.includes(tp.shape))tp.shape="line";
   const tk=()=>tp.t==="s"||tp.t==="l"||tp.t==="f"||tp.t==="x"?"p":tp.t;
