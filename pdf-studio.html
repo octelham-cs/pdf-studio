@@ -425,6 +425,8 @@ html.present #lesp,html.present #bles{display:none!important}
 #recdlg button.go{background:#dc2626;color:#fff;border:0}
 #reccd{position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;font:800 160px system-ui;color:#fff;background:rgba(2,6,14,.45);text-shadow:0 6px 30px rgba(0,0,0,.6);pointer-events:none}
 html.present #recdlg{display:none}
+.tflash{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:80;background:rgba(15,23,42,.88);color:#fff;border-radius:22px;padding:10px 22px;font:700 20px system-ui;pointer-events:none;animation:tfl .9s forwards}
+@keyframes tfl{0%{opacity:0}15%{opacity:1}80%{opacity:1}100%{opacity:0}}
 </style>
 </head>
 <body>
@@ -4059,6 +4061,10 @@ function okPsp(s){
   if(typeof s.key!=="string"||s.key.length>80||![s.x,s.y,s.r].every(isFinite)||s.x<0||s.x>1||s.y<0||s.y>1||s.r<.02||s.r>.6)return null;
   return{on:true,key:s.key,x:+s.x,y:+s.y,r:+s.r};
 }
+function flashMsg(root,txt){
+  if(!root)return;const o=root.querySelector(":scope>.tflash");if(o)o.remove();
+  const e=document.createElement("div");e.className="tflash";e.textContent=txt;root.append(e);setTimeout(()=>e.remove(),900);
+}
 function fitView(strokes,W,H){
   if(!strokes.length)return{x:-W/2,y:-H/2,s:1};
   let a=1e18,b=1e18,c=-1e18,d=-1e18;
@@ -4430,7 +4436,7 @@ function tabletBoard(T){
       const a=[...ptrs.values()],r=area.getBoundingClientRect();
       const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1;g.cx2=(a[0].x+a[1].x)/2-r.left;g.cy2=(a[0].y+a[1].y)/2-r.top;
       const s=clampB(g.s0*d/g.d,.05,8);g.nv={x:g.wx-g.cx2/s,y:g.wy-g.cy2/s,s};
-      if(Math.abs(s/g.s0-1)>.06||Math.hypot(g.cx2-g.cx,g.cy2-g.cy)>16)g.moved=true;
+      if(Math.abs(s/g.s0-1)>.15||Math.hypot(g.cx2-g.cx,g.cy2-g.cy)>28)g.moved=true;
       if(!gf)gf=requestAnimationFrame(()=>{gf=0;if(g)tf(g.nv)});
       return;
     }
@@ -4462,7 +4468,7 @@ function tabletBoard(T){
     const had=ptrs.delete(e.pointerId);
     if(g&&ptrs.size<2){
       const q=g;g=null;cancelAnimationFrame(gf);gf=0;
-      if(Date.now()-q.t0<320&&!q.moved){cb.style.transform=cvl.style.transform=csp.style.transform="";T.cmd({k:q.tri?"wredo":"wundo"});return}
+      if(Date.now()-q.t0<500&&!q.moved){cb.style.transform=cvl.style.transform=csp.style.transform="";T.cmd({k:q.tri?"wredo":"wundo"});flashMsg(T.root,q.tri?"↷ إعادة":"↶ تراجع");return}
       commitView(q.nv);return;
     }
     const c=cur;if(!c||e.pointerId!==c.pid)return;
@@ -5168,8 +5174,8 @@ function tablet(urlCode,urlSecret){
     if(g&&ptrs.size<2){
       const q=g;g=null;cancelAnimationFrame(gf);gf=0;
       pgEl.style.transform="";pgEl.style.willChange="";
-      const tap=Date.now()-q.t0<320&&Math.abs(q.s-1)<.06&&Math.hypot(q.cx2-q.cx,q.cy2-q.cy)<16;
-      if(tap){cmd({k:q.tri?"redo":"undo"});return}
+      const tap=Date.now()-q.t0<500&&Math.abs(q.s-1)<.15&&Math.hypot(q.cx2-q.cx,q.cy2-q.cy)<28;
+      if(tap){cmd({k:q.tri?"redo":"undo"});flashMsg(root,q.tri?"↷ إعادة":"↶ تراجع");return}
       if(Math.abs(q.s-1)>.005){zoom=cl(q.z0*q.s,.6,4);layout()}
       const r=pgEl.getBoundingClientRect();
       sc.scrollLeft+=r.left+q.fx*r.width-q.cx2;sc.scrollTop+=r.top+q.fy*r.height-q.cy2;
