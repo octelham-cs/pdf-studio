@@ -4081,7 +4081,7 @@ function boardBar(bar,ts,A,o){
     return s;
   };
   const size='<label class="bsl"><span class="bsn">السُمك</span><input type="range" class="bsz" min="1" max="60"><i class="bsv"></i></label>';
-  bar.innerHTML='<div class="bt"><div class="bq">'+btn('data-a="undo"',"↶","تراجع")+btn('data-a="redo"',"↷","إعادة")+btn('data-b="e"',"🧽","ممحاة")+'</div>'
+  bar.innerHTML='<div class="bt"><div class="bq">'+btn('data-a="undo"',"↶","تراجع")+btn('data-a="redo"',"↷","إعادة")+btn('data-b="e"',"🧽","ممحاة")+btn('data-b="h"',"✋","تحريك")+btn('data-a="fit"',"⌂","ملاءمة")+btn('data-b="l"',"🔴","ليزر")+'</div>'
    +'<button class="bcur" data-tab="col" title="اللون الحالي"><span class="bcd"></span><small class="bct"></small></button>'
    +'<div class="btabs">'+TABS.map(([k,i,l])=>btn('data-tab="'+k+'"',i,l)).join("")+'</div>'
    +btn('data-a="close" class="bx"',o.pc?"✕":"📄",o.pc?"إغلاق":"للـPDF")+'</div>'
@@ -4090,7 +4090,7 @@ function boardBar(bar,ts,A,o){
    +'<div class="bp" data-p="col"><div class="bpl">'+PAL.map(c=>'<button data-c="'+c+'" style="background:'+c+'"></button>').join("")+'</div><label class="bcu">لون تاني من عندك <input type="color"></label></div>'
    +'<div class="bp" data-p="bg"><div class="bgrid bgg">'+BGS.map((g,i)=>'<button data-g="'+i+'"><span class="bgp" style="'+prev(g)+'"></span><small>'+g.n+'</small></button>').join("")+'</div></div>'
    +'<div class="bp" data-p="shp"><div class="bgrid">'+SH.map(s=>btn('data-sh="'+s+'"',SHN[s][0],SHN[s][1])).join("")+'</div>'+size+'</div>'
-   +'<div class="bp" data-p="tl"><div class="bgrid">'+'<h5 class="bgh">للشرح</h5>'+btn('data-b="l"',"🔴","ليزر")+btn('data-b="f"',"🔦","تركيز")+btn('data-a="spoff"',"🌕","إلغاء التركيز")+btn('data-a="timer"',"⏱","مؤقت")+'<h5 class="bgh">الصور</h5>'+btn('data-a="img"',"📷","صورة")+btn('data-b="m"',"✥","تحريك الصور")+'<h5 class="bgh">العرض والملف</h5>'+(o.pc?btn('data-b="h"',"✋","تحريك"):"")+btn('data-a="fit"',"⌂","ملاءمة المحتوى")+btn('data-a="clear"',"🗑","مسح الكل")
+   +'<div class="bp" data-p="tl"><div class="bgrid">'+'<h5 class="bgh">للشرح</h5>'+btn('data-b="f"',"🔦","تركيز")+btn('data-a="spoff"',"🌕","إلغاء التركيز")+btn('data-a="timer"',"⏱","مؤقت")+'<h5 class="bgh">الصور</h5>'+btn('data-a="img"',"📷","صورة")+btn('data-b="m"',"✥","تحريك الصور")+'<h5 class="bgh">العرض والملف</h5>'+btn('data-a="clear"',"🗑","مسح الكل")
    +(o.pc?btn('data-a="save"',"💾","حفظ صورة")+btn('data-a="full"',"⛶","شاشة كاملة"):"")+(o.hide?btn('data-a="hide"',"⌃","إخفاء الشريط"):"")+'</div>'+size.replace('class="bsl"','class="bsl bsf"')+'</div></div>';
   const pn=bar.querySelector(".bpn");let tab=null;
   const key=()=>BKINDS.includes(ts.t)?ts.t:(ts.t==="e"||ts.t==="f")?ts.t:"pen";
@@ -4122,8 +4122,8 @@ function boardBar(bar,ts,A,o){
     if(d.g!==undefined){A.setbg&&A.setbg(+d.g);openTab(null);return}
     if(d.sh){ts.t="s";ts.shape=d.sh;save();openTab(null);return}
     if(d.b){
-      if((d.b==="e"||d.b==="f")&&ts.t===d.b)ts.t=ts.prev&&ts.prev!==d.b?ts.prev:"pen";
-      else{if(["e","m","f"].includes(d.b)&&!["e","l","h","m","f"].includes(ts.t))ts.prev=ts.t;ts.t=d.b}
+      if(["e","f","h","l"].includes(d.b)&&ts.t===d.b)ts.t=ts.prev&&!["e","l","h","m","f"].includes(ts.prev)?ts.prev:"pen";
+      else{if(["e","m","f","h","l"].includes(d.b)&&!["e","l","h","m","f"].includes(ts.t))ts.prev=ts.t;ts.t=d.b}
       save();if(d.b==="f"&&ts.t==="f")refresh();else openTab(null);return;
     }
     if(d.a){if(tab)openTab(null);A[d.a]&&A[d.a]()}
@@ -4414,7 +4414,7 @@ function tabletBoard(T){
     if(e.pointerType==="touch"&&Math.max(e.width||0,e.height||0)>100)return;
     e.preventDefault();area.setPointerCapture(e.pointerId);
     const q=wp(e),t=ts.t;
-    if(t==="h")return;
+    if(t==="h"){cur={pid:e.pointerId,pan:true,x0:e.clientX,y0:e.clientY,v0:{...S.v}};return}
     if(t==="l"){cur={pid:e.pointerId,laser:true};T.cmd({k:"wlaser",x:q[0],y:q[1]});return}
     if(t==="e"){cur={pid:e.pointerId,er:true,id:"e"+rid(8)};T.cmd({k:"werase",id:cur.id,r:ts.sz.e/S.v.s,pts:[q]});liveDraw(null,q);return}
     if(t==="f"){cur={pid:e.pointerId,spot:true};setSp(q);return}
@@ -4436,6 +4436,7 @@ function tabletBoard(T){
     }
     const c=cur;if(!c||e.pointerId!==c.pid)return;
     if(c.spot){setSp(wp(e));return}
+    if(c.pan){const n={x:c.v0.x-(e.clientX-c.x0)/c.v0.s,y:c.v0.y-(e.clientY-c.y0)/c.v0.s,s:c.v0.s};c.nv=n;if(!c.raf)c.raf=requestAnimationFrame(()=>{c.raf=0;tf(c.nv)});return}
     if(c.mv){const s=S.strokes.find(x=>x.id===c.mv.id);if(s){setPts(s,dragPts(c.mv,wp(e),S.v));if(!c.raf)c.raf=requestAnimationFrame(()=>{c.raf=0;render()})}return}
     let evs=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!evs.length)evs=[e];
     if(c.laser){const now=Date.now();if(now-lastSend>30){lastSend=now;const q=wp(e);T.cmd({k:"wlaser",x:q[0],y:q[1]})}return}
@@ -4467,6 +4468,7 @@ function tabletBoard(T){
     const c=cur;if(!c||e.pointerId!==c.pid)return;
     clearTimeout(c.ht);cur=null;
     if(c.spot){setSp(wp(e),true);return}
+    if(c.pan){cancelAnimationFrame(c.raf||0);if(c.nv)commitView(c.nv);return}
     if(c.mv){cancelAnimationFrame(c.raf||0);const s=S.strokes.find(x=>x.id===c.mv.id);render();if(s&&JSON.stringify(s.pts)!==JSON.stringify(c.mv.o))T.cmd({k:"wimg",id:s.id,pts:s.pts});return}
     if(c.laser){T.cmd({k:"wlaser",off:1});return}
     if(c.er){liveClear();return}
