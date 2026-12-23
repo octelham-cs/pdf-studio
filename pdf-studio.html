@@ -4096,7 +4096,7 @@ function boardBar(bar,ts,A,o){
    +'<div class="bp" data-p="col"><div class="bpl">'+PAL.map(c=>'<button data-c="'+c+'" style="background:'+c+'"></button>').join("")+'</div><label class="bcu">لون تاني من عندك <input type="color"></label></div>'
    +'<div class="bp" data-p="bg"><div class="bgrid bgg">'+BGS.map((g,i)=>'<button data-g="'+i+'"><span class="bgp" style="'+prev(g)+'"></span><small>'+g.n+'</small></button>').join("")+'</div></div>'
    +'<div class="bp" data-p="shp"><div class="bgrid">'+SH.map(s=>btn('data-sh="'+s+'"',SHN[s][0],SHN[s][1])).join("")+'</div>'+size+'</div>'
-   +'<div class="bp" data-p="tl"><div class="bgrid">'+'<h5 class="bgh">للشرح</h5>'+btn('data-b="f"',"🔦","تركيز")+btn('data-a="spoff"',"🌕","إلغاء التركيز")+btn('data-a="timer"',"⏱","مؤقت")+'<h5 class="bgh">الصور</h5>'+btn('data-a="img"',"📷","صورة")+btn('data-b="m"',"✥","تحريك الصور")+'<h5 class="bgh">العرض والملف</h5>'+btn('data-a="clear"',"🗑","مسح الكل")
+   +'<div class="bp" data-p="tl"><div class="bgrid">'+'<h5 class="bgh">للشرح</h5>'+btn('data-b="f"',"🔦","تركيز")+btn('data-a="spoff"',"🌕","إلغاء التركيز")+btn('data-a="timer"',"⏱","مؤقت")+'<h5 class="bgh">الصور</h5>'+btn('data-a="img"',"📷","صورة")+btn('data-b="m"',"✥","تحريك الصور")+'<h5 class="bgh">العرض والملف</h5>'+(o.pc?btn('data-a="follow" class="a"',"🔗","متابعة التابلت: شغّال"):"")+btn('data-a="clear"',"🗑","مسح الكل")
    +(o.pc?btn('data-a="save"',"💾","حفظ صورة")+btn('data-a="full"',"⛶","شاشة كاملة"):"")+(o.hide?btn('data-a="hide"',"⌃","إخفاء الشريط"):"")+'</div>'+size.replace('class="bsl"','class="bsl bsf"')+'</div></div>';
   const pn=bar.querySelector(".bpn");let tab=null;
   const key=()=>BKINDS.includes(ts.t)?ts.t:(ts.t==="e"||ts.t==="f")?ts.t:"pen";
@@ -4206,6 +4206,7 @@ function hostBoard(H){
   const A={
     undo,redo,clear:clearAll,bg:()=>setBg(B.bg+1),setbg:i=>setBg(i),getbg:()=>B.bg,
     fit:()=>{B.v=fitView(B.strokes,W,Hh);render()},
+    follow:()=>{B.follow=B.follow===false;const b=bar.querySelector('[data-a=follow]');if(b){b.classList.toggle('a',B.follow!==false);b.querySelector('small').textContent=B.follow!==false?'متابعة التابلت: شغّال':'متابعة التابلت: مقفول'}if(B.follow!==false)send({k:'wsync'})},
     img:()=>pickImage(putImg),
     close:()=>closeB(true),
     hide:()=>{bar.style.display="none";$("wbshow").style.display="block"},
@@ -4302,6 +4303,7 @@ function hostBoard(H){
     if(m.k==="wtm"){if(["start","pause","resume","stop"].includes(m.op)){TM.apply(TM.next(m.op,Math.round(+m.sec)||0));send({k:"wtm",s:TM.get()})}return}
     if(!B.open)return;
     if(m.k==="wview"){
+      if(B.follow===false)return;
       const w=+m.w,h=+m.h;if(!(w>0&&h>0))return;
       const s=clampB(Math.min(W/w,Hh/h),.02,16);
       B.v={x:+m.cx-W/(2*s),y:+m.cy-Hh/(2*s),s};render();
@@ -4375,7 +4377,9 @@ function tabletBoard(T){
   const TM=T.tm;
   let spT=0;
   function setSp(q,fin){S.sp={on:true,cx:q[0],cy:q[1],r:ts.sz.f/S.v.s};drawSpot(csp,S.sp,S.v,k);const n=Date.now();if(fin||n-spT>35){spT=n;T.cmd({k:"wsp",sp:S.sp})}}
+  let vT=0;
   const tf=nv=>{
+    const nw=Date.now();if(isOn&&W&&nw-vT>60){vT=nw;T.cmd({k:"wview",cx:nv.x+W/(2*nv.s),cy:nv.y+Hh/(2*nv.s),w:W/nv.s,h:Hh/nv.s})}
     const f=nv.s/rv.s,t="translate("+((rv.x-nv.x)*nv.s)+"px,"+((rv.y-nv.y)*nv.s)+"px) scale("+f+")";
     cb.style.transformOrigin=cvl.style.transformOrigin=csp.style.transformOrigin="0 0";cb.style.transform=cvl.style.transform=csp.style.transform=t;
   };
@@ -4420,6 +4424,7 @@ function tabletBoard(T){
     if(e.pointerType==="touch"&&Math.max(e.width||0,e.height||0)>100)return;
     e.preventDefault();area.setPointerCapture(e.pointerId);
     const q=wp(e),t=ts.t;
+    if(t!=="h"&&t!=="l")sendView();
     if(t==="h"){cur={pid:e.pointerId,pan:true,x0:e.clientX,y0:e.clientY,v0:{...S.v}};return}
     if(t==="l"){cur={pid:e.pointerId,laser:true};T.cmd({k:"wlaser",x:q[0],y:q[1]});return}
     if(t==="e"){cur={pid:e.pointerId,er:true,id:"e"+rid(8)};T.cmd({k:"werase",id:cur.id,r:ts.sz.e/S.v.s,pts:[q]});liveDraw(null,q);return}
@@ -4494,7 +4499,7 @@ function tabletBoard(T){
   strip.addEventListener("pointerup",sEnd);strip.addEventListener("pointercancel",sEnd);
   function adaptInk(oldBg){if(ts.c===BGS[oldBg].ink){ts.c=BGS[S.bg].ink;store.set("ps_b_tab",JSON.stringify(ts))}bb.refresh()}
   function show(){
-    isOn=true;T.root.classList.add("wbm");
+    isOn=true;T.root.classList.add("wbm");setTimeout(()=>sendView(),400);
     strip.style.left=store.get("ps_t_side")==="R"?"auto":"0";strip.style.right=store.get("ps_t_side")==="R"?"0":"auto";
     resize();sendView();
   }
@@ -4517,6 +4522,7 @@ function tabletBoard(T){
       }
       if(dirty&&isOn)render();
     }else if(m.k==="wsp"){const s=okSp(m.sp);if(s){S.sp=s;if(isOn)drawSpot(csp,S.sp,S.v,k)}}
+    else if(m.k==="wsync")sendView();
     else if(m.k==="wtm"){if(m.s&&typeof m.s==="object")TM.apply(m.s)}
     else if(m.k==="wbg"){const o=S.bg;S.bg=clampB(+m.bg|0,0,BGS.length-1);adaptInk(o);if(isOn)render()}
   }
