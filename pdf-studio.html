@@ -569,7 +569,7 @@ async function addFiles(files,replace){
     try{
       const bytes=new Uint8Array(await f.arrayBuffer());
       const pdf=await pdfjsLib.getDocument({data:bytes.slice()}).promise;
-      docs.push({bytes,pdf,name:f.name});
+      docs.push({bytes,pdf,name:f.name});{const di=docs.length-1;setTimeout(()=>{try{getLib(di,false).catch(()=>{})}catch(e){}},1200)}
       const d=docs.length-1;
       for(let i=0;i<pdf.numPages;i++)np.push({d,i,rot:0,rects:[]});
     }catch(e){msg("تعذر فتح «"+f.name+"» (الملف تالف أو محمي بباسورد).")}
@@ -1198,8 +1198,15 @@ $("txa").addEventListener("input",txPrev);$("txb").onchange=txPrev;$("txz").onin
 $("txa").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape")closeTx();else if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();saveTx()}});
 $("txcol").addEventListener("click",e=>{const b=e.target.closest("button[data-c]");if(!b||!txS)return;txS.c=b.dataset.c;$("txcc").value=txS.c;txPrev()});
 $("txcc").oninput=()=>{if(txS){txS.c=$("txcc").value;txPrev()}};
+const FLC=new Map();let FLB=0;
 async function flatPage(p,out){
-  const S=p.cl?2:2.5,cv=document.createElement("canvas");
+  const S=p.cl?2:2.5,key=bgpk(p)+"|"+S+"|"+JSON.stringify([p.rects,p.ink,p.crop]);
+  let hit=FLC.get(key);
+  if(!hit){hit=await flatRender(p,S);FLC.set(key,hit);FLB+=hit.b.length;while(FLB>120e6&&FLC.size>1){const k0=FLC.keys().next().value;FLB-=FLC.get(k0).b.length;FLC.delete(k0)}}
+  const img=await out.embedJpg(hit.b);out.addPage([hit.w,hit.h]).drawImage(img,{x:0,y:0,width:hit.w,height:hit.h});
+}
+async function flatRender(p,S){
+  const cv=document.createElement("canvas");
   await paint(p,cv,S);await ensureBg(p);
   const g=cv.getContext("2d");g.fillStyle="#fff";
   for(const r of p.rects){const v=rotN(r,p.rot);g.fillStyle=bgFor(p,r);g.fillRect(v.x*cv.width-1,v.y*cv.height-1,v.w*cv.width+2,v.h*cv.height+2);if(r.t)drawRT(g,r.t,v.x*cv.width,v.y*cv.height,v.w*cv.width,v.h*cv.height)}
@@ -1210,9 +1217,7 @@ async function flatPage(p,out){
     c2=document.createElement("canvas");c2.width=sw;c2.height=sh;c2.getContext("2d").drawImage(cv,sx,sy,sw,sh,0,0,sw,sh);
   }
   const blob=await new Promise(r=>c2.toBlob(r,"image/jpeg",p.cl?.82:.92));
-  const img=await out.embedJpg(new Uint8Array(await blob.arrayBuffer()));
-  const w=c2.width/S,h=c2.height/S;
-  out.addPage([w,h]).drawImage(img,{x:0,y:0,width:w,height:h});
+  return{b:new Uint8Array(await blob.arrayBuffer()),w:c2.width/S,h:c2.height/S};
 }
 const KW={g:.0011,k:.0013,p:.0009,n:.0007,m:.0009,c:.0009,h:.0022,e:.0035};
 const penW=t=>KW[t]*pen.sz[t];
