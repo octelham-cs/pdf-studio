@@ -429,6 +429,14 @@ html.present #recdlg{display:none}
 @keyframes tfl{0%{opacity:0}15%{opacity:1}80%{opacity:1}100%{opacity:0}}
 .exa{flex-direction:column}
 .exa button{width:100%}
+#tx{display:none;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:14px}
+#tx.on{display:flex}
+#txa{width:100%;padding:10px 12px;font:inherit;font-size:16px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);resize:vertical;margin-bottom:10px}
+#txp{display:block;width:100%;border:1px dashed var(--bd);border-radius:8px;margin-bottom:10px;background:#fff}
+.txr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.txr button{width:30px;height:30px;border-radius:50%;border:2px solid var(--bd);padding:0}
+.txr input[type=color]{width:34px;height:30px;padding:0;border:0;background:none}
+.txr input[type=range]{flex:1;min-width:120px}
 </style>
 </head>
 <body>
@@ -504,7 +512,15 @@ html.present #recdlg{display:none}
 <div class="npa"><button id="npok" class="p">إضافة</button><button id="npno">إلغاء</button></div>
 </div></div>
 <div id="cp"><button id="cpb">✓ إنهاء القص</button></div>
-<div id="eo"><button id="eob">🔍 تعديل دقيق</button></div>
+<div id="eo"><button id="eot">✍️ اكتبي بدله</button><button id="eob">🔍 تعديل دقيق</button></div>
+<div id="tx"><div class="npc">
+<h4>النص البديل</h4>
+<textarea id="txa" rows="3" placeholder="اكتبي النص الجديد هنا… (سيبيه فاضي لو عاوزة تمسحي الكلام بس)"></textarea>
+<canvas id="txp"></canvas>
+<div class="npr"><small>اللون</small><div class="txr" id="txcol"><button data-c="#111111" style="background:#111111"></button><button data-c="#1d4ed8" style="background:#1d4ed8"></button><button data-c="#dc2626" style="background:#dc2626"></button><button data-c="#16a34a" style="background:#16a34a"></button><button data-c="#ffffff" style="background:#ffffff"></button><input type="color" id="txcc" value="#111111"></div></div>
+<div class="npr"><small>الحجم</small><div class="txr"><input type="range" id="txz" min="40" max="100" value="100"><label class="exl" style="margin:0"><input type="checkbox" id="txb"> عريض</label></div></div>
+<div class="npa exa"><button id="txok" class="p">✅ تطبيق</button><button id="txdel">🗑 شيلي النص البديل</button><button id="txno">إلغاء</button></div>
+</div></div>
 <div id="ed">
 <canvas id="edv"></canvas>
 <div class="eg">
@@ -569,7 +585,7 @@ function nudge(e){
   const st=e.shiftKey?.01:.002,k=sr,v=rotN(p.rects[k],p.rot);
   const dx=e.key=="ArrowLeft"?-st:e.key=="ArrowRight"?st:0,dy=e.key=="ArrowUp"?-st:e.key=="ArrowDown"?st:0;
   const nv={x:cl(v.x+dx,0,1-v.w),y:cl(v.y+dy,0,1-v.h),w:v.w,h:v.h},b=rotN(nv,(4-p.rot)%4);
-  commit(()=>{p.rects[k]=b});
+  commit(()=>{if(p.rects[k]&&p.rects[k].t)b.t=p.rects[k].t;p.rects[k]=b});
 }
 function bindDraw(ov,p,ic,ih){
   let m=null;
@@ -616,7 +632,7 @@ function bindDraw(ov,p,ic,ih){
       r=rotN(r,(4-p.rot)%4);
       if(tool==="crop"){commit(()=>{p.crop=r});return}
       commit(()=>{p.rects.push(r);sr=p.rects.length-1;srP=p});
-    }else if(q.nv){const b=rotN(q.nv,(4-p.rot)%4);commit(()=>{p.rects[q.i]=b})}
+    }else if(q.nv){const b=rotN(q.nv,(4-p.rot)%4);commit(()=>{const o=p.rects[q.i];if(o&&o.t)b.t=o.t;p.rects[q.i]=b})}
   };
   ov.onpointercancel=()=>{if(m&&m.g)m.g.remove();m=null};
   if(tool==="pen"&&!prev){
@@ -700,7 +716,7 @@ async function main(){
   p.rects.forEach((r,k)=>{
     const v=rotN(r,p.rot),d=document.createElement("div");
     d.className="cov"+(prev?"":" e")+(k===sr?" sel":"");d.dataset.k=k;
-    put(d,v);if(prev)d.style.background=bgFor(p,r);
+    put(d,v);if(prev||r.t)d.style.background=bgFor(p,r);if(r.t)rtCanvas(d,v,cw,ch,r.t);
     if(!prev){
       ["nw","n","ne","e","se","s","sw","w"].forEach(h=>{const x=document.createElement("i");x.className="hd";x.dataset.h=h;d.append(x)});
       const b=document.createElement("button");b.textContent="×";b.title="حذف المستطيل";
@@ -763,7 +779,7 @@ function upd(){
   $("bsec").innerHTML="<b>🔒</b><small>حفظ آمن: "+(secure?"شغال":"متوقف")+"</small>";$("bauto").innerHTML="<b>💾</b><small>حفظ تلقائي: "+(auto?"شغال":"متوقف")+"</small>";
   $("cp").classList.toggle("on",tool==="crop"&&!prev&&has);
   $("tools").style.display=has?"":"none";$("zm").style.display=has?"flex":"none";$("zv").textContent=Math.round(z*100)+"%";
-  $("eo").classList.toggle("on",!!(tool==="cover"&&!prev&&!edOn&&sr>=0&&pc&&srP===pc&&pc.rects[sr]));
+  $("eo").classList.toggle("on",!!((tool==="cover"||tool==="txt")&&!prev&&!edOn&&sr>=0&&pc&&srP===pc&&pc.rects[sr]));
   $("tb").classList.toggle("on",tool==="txt"&&!prev&&has);$("tw").classList.toggle("a",unit==="word");$("tl").classList.toggle("a",unit==="line");
   $("bmu").disabled=!has||cur===0;$("bmd").disabled=!has||cur===pages.length-1;
   $("bcc").disabled=!(pc&&pc.crop);
@@ -818,7 +834,7 @@ function textBoxes(p){
         const e0=m.index+m[0].length,s0=fw?mctx.measureText(it.str.slice(0,m.index)).width/fw:m.index/L,s1=fw?mctx.measureText(it.str.slice(0,e0)).width/fw:e0/L;
         let x0=s0*W,x1=s1*W;if(rtl){const t=W-x1;x1=W-x0;x0=t}words.push(box(x0,x1));
       }
-      out.push({full:box(0,W),words});
+      out.push({full:box(0,W),words,str:it.str});
     }
     out.asp=vp.height/vp.width;tdone.set(k,out);return out;
   })());
@@ -869,7 +885,7 @@ async function tapText(p,vx,vy){
       const ov=Math.min(q.y+q.h,r.y+r.h)-Math.max(q.y,r.y),gp=Math.max(r.x-(q.x+q.w),q.x-(r.x+r.w));
       if(ov>.5*Math.min(q.h,r.h)&&gp<1.5*r.h*T.asp){
         const x=Math.min(q.x,r.x),y=Math.min(q.y,r.y),u={x,y,w:Math.max(q.x+q.w,r.x+r.w)-x,h:Math.max(q.y+q.h,r.y+r.h)-y};
-        commit(()=>{p.rects[k]=u});return;
+        commit(()=>{if(q.t)u.t=q.t;p.rects[k]=u});return;
       }
     }
     commit(()=>{p.rects.push(r);sr=p.rects.length-1;srP=p});
@@ -989,7 +1005,7 @@ function edAdj(op){
   else{l=cl(l,0,1);r=cl(r,0,1);t=cl(t,0,1);b=cl(b,0,1)}
   if(r-l<.01||b-t<.004)return;
   const nv={x:l,y:t,w:r-l,h:b-t};
-  p.rects[sr]=rotN(nv,(4-p.rot)%4);
+  {const t0=p.rects[sr].t;p.rects[sr]=rotN(nv,(4-p.rot)%4);if(t0)p.rects[sr].t=t0}
   const el=document.querySelector('.cov[data-k="'+sr+'"]');if(el)put(el,nv);
   edDraw();
 }
@@ -1061,11 +1077,100 @@ function bgFor(p,r){
 }
 async function ensureBg(p){for(const r of(p.rects||[])){const k=bgk(p,r);if(!BGC.has(k))await bgCalc(p,r,k)}}
 const bgRgb=(p,r)=>{const m=bgFor(p,r).match(/\d+/g);return m&&m.length>=3?PDFLib.rgb(m[0]/255,m[1]/255,m[2]/255):PDFLib.rgb(1,1,1)};
+
+/* نص بديل جوه المستطيل */
+const RTF=()=>getComputedStyle(document.body).fontFamily||"sans-serif";
+function rtLines(g,s,w,h){
+  const rtl=/[\u0590-\u08FF]/.test(s.s),fam=RTF(),pad=Math.min(w*.012,h*.12),maxW=Math.max(4,w-2*pad);
+  let fs=h*.83,lines=[];
+  for(let i=0;i<70;i++){
+    g.font=(s.b?"700 ":"400 ")+fs+"px "+fam;lines=[];
+    for(const para of String(s.s).split("\n")){
+      const ws=para.split(/\s+/).filter(Boolean);let cu="";
+      if(!ws.length){lines.push("");continue}
+      for(const wd of ws){const t=cu?cu+" "+wd:wd;if(cu&&g.measureText(t).width>maxW){lines.push(cu);cu=wd}else cu=t}
+      lines.push(cu);
+    }
+    if((lines.length*fs*1.2<=h&&lines.every(l=>g.measureText(l).width<=maxW*1.001))||fs<5)break;
+    fs*=.93;
+  }
+  return{rtl,fam,pad,fs,lines};
+}
+function drawRT(g,s,x,y,w,h){
+  if(!s||!s.s||!String(s.s).trim())return;
+  const L=rtLines(g,s,w,h),fs=L.fs*(s.z||1),lh=fs*1.2;
+  g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
+  g.font=(s.b?"700 ":"400 ")+fs+"px "+L.fam;g.fillStyle=s.c||"#111";g.textBaseline="middle";
+  g.direction=L.rtl?"rtl":"ltr";g.textAlign=L.rtl?"right":"left";
+  const y0=y+h/2-(L.lines.length-1)*lh/2,tx=L.rtl?x+w-L.pad:x+L.pad;
+  L.lines.forEach((ln,i)=>g.fillText(ln,tx,y0+i*lh));
+  g.restore();
+}
+function rtCanvas(d,v,cw,ch,t){
+  const dpr=Math.min(devicePixelRatio||1,2),c=document.createElement("canvas"),w=Math.max(1,Math.round(v.w*cw*dpr)),h=Math.max(1,Math.round(v.h*ch*dpr));
+  c.width=w;c.height=h;c.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
+  drawRT(c.getContext("2d"),t,0,0,w,h);d.prepend(c);
+}
+async function inkColorOf(p,r){
+  try{
+    const im=await bgImg(p),v=rotN(r,p.rot),W=im.width,H=im.height,d=im.data;
+    const bm=(bgFor(p,r).match(/\d+/g)||[255,255,255]).map(Number);
+    const x0=Math.max(0,Math.round(v.x*W)),y0=Math.max(0,Math.round(v.y*H)),x1=Math.min(W,Math.round((v.x+v.w)*W)),y1=Math.min(H,Math.round((v.y+v.h)*H));
+    let n=0,sr_=0,sg=0,sb=0,mx=0;
+    const df=i=>Math.abs(d[i]-bm[0])+Math.abs(d[i+1]-bm[1])+Math.abs(d[i+2]-bm[2]);
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const q=df((y*W+x)*4);if(q>mx)mx=q}
+    if(mx<150)return"#111111";
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=(y*W+x)*4;if(df(i)>=mx*.85){n++;sr_+=d[i];sg+=d[i+1];sb+=d[i+2]}}
+    if(n<4)return"#111111";
+    const h2=q=>Math.round(q/n).toString(16).padStart(2,"0");
+    return"#"+h2(sr_)+h2(sg)+h2(sb);
+  }catch(e){return"#111111"}
+}
+let txS=null;
+function txPrev(){
+  if(!txS)return;
+  const c=$("txp"),g=c.getContext("2d"),w=c.width,h=c.height;
+  g.fillStyle=txS.bg;g.fillRect(0,0,w,h);
+  drawRT(g,{s:$("txa").value,c:txS.c,b:$("txb").checked,z:+$("txz").value/100},0,0,w,h);
+}
+async function openTx(){
+  const p=pages[cur];if(!p||sr<0||srP!==p||!p.rects[sr])return;
+  const r=p.rects[sr],t=r.t||{};
+  let str=t.s;
+  if(str==null){
+    try{const T=await textBoxes(p);str=T.filter(it=>{const cx=it.full.x+it.full.w/2,cy=it.full.y+it.full.h/2;return cx>r.x&&cx<r.x+r.w&&cy>r.y&&cy<r.y+r.h}).map(it=>it.str).join(" ")}catch(e){str=""}
+  }
+  const col=t.c||await inkColorOf(p,r);
+  let asp=1;try{asp=(await textBoxes(p)).asp||1}catch(e){}
+  const v=rotN(r,p.rot),va=p.rot%2?1/asp:asp,ratio=Math.max(.06,Math.min(1,(v.h*va)/Math.max(.01,v.w)));
+  const cv=$("txp");cv.width=320;cv.height=Math.max(28,Math.min(130,Math.round(320*ratio)));
+  txS={p,r,k:sr,c:col,bg:bgFor(p,r)};
+  $("txa").value=str||"";$("txb").checked=!!t.b;$("txz").value=Math.round((t.z||1)*100);$("txcc").value=col.length===7?col:"#111111";
+  $("txdel").style.display=r.t?"":"none";
+  $("tx").classList.add("on");txPrev();setTimeout(()=>{$("txa").focus();$("txa").select()},60);
+}
+function closeTx(){$("tx").classList.remove("on");txS=null}
+function saveTx(){
+  if(!txS)return;
+  const{p,k}=txS,s=$("txa").value,t={s,c:txS.c,b:$("txb").checked?1:0,z:+$("txz").value/100};
+  if(!p.rects[k]){closeTx();return}
+  commit(()=>{const r=p.rects[k];if(s.trim())r.t=t;else delete r.t});
+  closeTx();
+  if(s.trim())msg("اتكتب النص. الصفحة دي هتتحفظ كصورة عشان الكلام القديم يتمسح فعلاً.");
+}
+$("eot").onclick=openTx;
+$("txok").onclick=saveTx;$("txno").onclick=closeTx;
+$("txdel").onclick=()=>{if(!txS)return;const{p,k}=txS;closeTx();commit(()=>{if(p.rects[k])delete p.rects[k].t})};
+$("tx").addEventListener("click",e=>{if(e.target===$("tx"))closeTx()});
+$("txa").addEventListener("input",txPrev);$("txb").onchange=txPrev;$("txz").oninput=txPrev;
+$("txa").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape")closeTx();else if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();saveTx()}});
+$("txcol").addEventListener("click",e=>{const b=e.target.closest("button[data-c]");if(!b||!txS)return;txS.c=b.dataset.c;$("txcc").value=txS.c;txPrev()});
+$("txcc").oninput=()=>{if(txS){txS.c=$("txcc").value;txPrev()}};
 async function flatPage(p,out){
   const S=p.cl?2:2.5,cv=document.createElement("canvas");
   await paint(p,cv,S);await ensureBg(p);
   const g=cv.getContext("2d");g.fillStyle="#fff";
-  for(const r of p.rects){const v=rotN(r,p.rot);g.fillStyle=bgFor(p,r);g.fillRect(v.x*cv.width-1,v.y*cv.height-1,v.w*cv.width+2,v.h*cv.height+2)}
+  for(const r of p.rects){const v=rotN(r,p.rot);g.fillStyle=bgFor(p,r);g.fillRect(v.x*cv.width-1,v.y*cv.height-1,v.w*cv.width+2,v.h*cv.height+2);if(r.t)drawRT(g,r.t,v.x*cv.width,v.y*cv.height,v.w*cv.width,v.h*cv.height)}
   drawInk(g,p,cv.width,cv.height,true);
   let c2=cv;
   if(p.crop){
@@ -1317,7 +1422,7 @@ async function save(list,suf){
   try{
     for(const q of list)await ensureBg(q);
     const out=await PDFLib.PDFDocument.create(),libs=new Map();
-    let k=0;const flat=q=>!!(q.cl||(secure&&(q.rects.length||q.crop))),nf=list.filter(flat).length;
+    let k=0;const flat=q=>!!(q.cl||(secure&&(q.rects.length||q.crop))||q.rects.some(r=>r.t)),nf=list.filter(flat).length;
     const pre=new Map(),need=new Map();
     for(const p of list){if(flat(p))continue;const lk=p.d+(p.nw?"n":"");if(!need.has(lk))need.set(lk,new Set());need.get(lk).add(p.i)}
     for(const[lk,set]of need){
@@ -4715,7 +4820,7 @@ function host(){
       const sc=Math.min(1600/((x1-x0)*v.width),6000/Math.max(v.width,v.height),5);
       const cv=document.createElement("canvas");await paint(p,cv,sc);
       await ensureBg(p);const g=cv.getContext("2d");g.fillStyle="#fff";
-      for(const r of p.rects||[]){const q=rotN(r,p.rot);g.fillStyle=bgFor(p,r);g.fillRect(q.x*cv.width,q.y*cv.height,q.w*cv.width,q.h*cv.height)}
+      for(const r of p.rects||[]){const q=rotN(r,p.rot);g.fillStyle=bgFor(p,r);g.fillRect(q.x*cv.width,q.y*cv.height,q.w*cv.width,q.h*cv.height);if(r.t)drawRT(g,r.t,q.x*cv.width,q.y*cv.height,q.w*cv.width,q.h*cv.height)}
       const fake={rot:p.rot,ink:p.ink||[]},W=cv.width,H=cv.height;
       const tmp=document.createElement("canvas");tmp.width=W;tmp.height=H;drawInk(tmp.getContext("2d"),fake,W,H,false,"h");
       g.globalCompositeOperation="multiply";g.drawImage(tmp,0,0);g.globalCompositeOperation="source-over";drawInk(g,fake,W,H,false,"n");
@@ -4847,7 +4952,7 @@ function host(){
         const cv=document.createElement("canvas");
         await paint(p,cv,Math.min(3,1500/Math.max(v.width,v.height)));
         await ensureBg(p);const g=cv.getContext("2d");g.fillStyle="#fff";
-        for(const r of p.rects){const q=rotN(r,p.rot);g.fillStyle=bgFor(p,r);g.fillRect(q.x*cv.width,q.y*cv.height,q.w*cv.width,q.h*cv.height)}
+        for(const r of p.rects){const q=rotN(r,p.rot);g.fillStyle=bgFor(p,r);g.fillRect(q.x*cv.width,q.y*cv.height,q.w*cv.width,q.h*cv.height);if(r.t)drawRT(g,r.t,q.x*cv.width,q.y*cv.height,q.w*cv.width,q.h*cv.height)}
         if(conn===c&&pages[cur]===p){
           lastKey=full;lastInk=JSON.stringify([p.ink||[],nav]);
           c.send({k:"page",key,img:cv.toDataURL("image/jpeg",.82),w:cv.width,h:cv.height,rot:p.rot,ink:p.ink||[],nav,ack:acks.splice(0)});
