@@ -439,7 +439,7 @@ html.present #recdlg{display:none}
 .txr input[type=range]{flex:1;min-width:120px}
 /* زراير تعديل المستطيل فوق شريط كلمة/سطر مش فوقه */
 html #eo button{white-space:nowrap;padding:8px 14px}
-body:has(#tb.on) #eo{transform:translateX(-50%) translateY(-56px)}
+html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 </style>
 </head>
 <body>
@@ -783,7 +783,7 @@ function upd(){
   $("cp").classList.toggle("on",tool==="crop"&&!prev&&has);
   $("tools").style.display=has?"":"none";$("zm").style.display=has?"flex":"none";$("zv").textContent=Math.round(z*100)+"%";
   $("eo").classList.toggle("on",!!((tool==="cover"||tool==="txt")&&!prev&&!edOn&&sr>=0&&pc&&srP===pc&&pc.rects[sr]));
-  $("tb").classList.toggle("on",tool==="txt"&&!prev&&has);$("tw").classList.toggle("a",unit==="word");$("tl").classList.toggle("a",unit==="line");
+  $("tb").classList.toggle("on",tool==="txt"&&!prev&&has);document.documentElement.classList.toggle("tbon",tool==="txt"&&!prev&&!!has);$("tw").classList.toggle("a",unit==="word");$("tl").classList.toggle("a",unit==="line");
   $("bmu").disabled=!has||cur===0;$("bmd").disabled=!has||cur===pages.length-1;
   $("bcc").disabled=!(pc&&pc.crop);
   $("ba").disabled=!((tool==="crop"&&pc&&pc.crop)||(tool!=="crop"&&pc&&pc.rects.length));
@@ -1129,6 +1129,12 @@ async function inkColorOf(p,r){
     return"#"+h2(sr_)+h2(sg)+h2(sb);
   }catch(e){return"#111111"}
 }
+function fixAr(s){
+  s=String(s||"").normalize("NFKC").replace(/\s+/g," ").trim();
+  if(!/[\u0600-\u06FF]/.test(s))return s;
+  const a=(s.match(/\u0627\u0644/g)||[]).length,b=(s.match(/\u0644\u0627/g)||[]).length;
+  return b>a?[...s].reverse().join(""):s;
+}
 let txS=null;
 function txPrev(){
   if(!txS)return;
@@ -1143,6 +1149,7 @@ async function openTx(){
   if(str==null){
     try{const T=await textBoxes(p);str=T.filter(it=>{const cx=it.full.x+it.full.w/2,cy=it.full.y+it.full.h/2;return cx>r.x&&cx<r.x+r.w&&cy>r.y&&cy<r.y+r.h}).map(it=>it.str).join(" ")}catch(e){str=""}
   }
+  if(t.s==null)str=fixAr(str);
   const col=t.c||await inkColorOf(p,r);
   let asp=1;try{asp=(await textBoxes(p)).asp||1}catch(e){}
   const v=rotN(r,p.rot),va=p.rot%2?1/asp:asp,ratio=Math.max(.06,Math.min(1,(v.h*va)/Math.max(.01,v.w)));
