@@ -522,7 +522,7 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 <canvas id="txp"></canvas>
 <div class="npr"><small>اللون</small><div class="txr" id="txcol"><button data-c="#111111" style="background:#111111"></button><button data-c="#1d4ed8" style="background:#1d4ed8"></button><button data-c="#dc2626" style="background:#dc2626"></button><button data-c="#16a34a" style="background:#16a34a"></button><button data-c="#ffffff" style="background:#ffffff"></button><input type="color" id="txcc" value="#111111"></div></div>
 <div class="npr"><small>الحجم</small><div class="txr"><input type="range" id="txz" min="40" max="100" value="100"><label class="exl" style="margin:0"><input type="checkbox" id="txb"> عريض</label></div></div>
-<div class="npa exa"><button id="txok" class="p">✅ تطبيق</button><button id="txdel">🗑 شيلي النص البديل</button><button id="txno">إلغاء</button></div>
+<div class="npa exa"><button id="txok" class="p">✅ تطبيق</button><button id="txclr">🧹 فضّي الخانة</button><button id="txdel">🗑 شيلي النص البديل</button><button id="txno">إلغاء</button></div>
 </div></div>
 <div id="ed">
 <canvas id="edv"></canvas>
@@ -1144,7 +1144,9 @@ function fixAr(s){
   s=String(s||"").normalize("NFKC").replace(/\s+/g," ").trim();
   if(!/[\u0600-\u06FF]/.test(s))return s;
   const a=(s.match(/\u0627\u0644/g)||[]).length,b=(s.match(/\u0644\u0627/g)||[]).length;
-  return b>a?[...s].reverse().join(""):s;
+  if(b<=a)return s;
+  const sw={"(":")",")":"(","[":"]","]":"[","{":"}","}":"{","<":">",">":"<","«":"»","»":"«"};
+  return [...s].reverse().join("").replace(/[()\[\]{}<>«»]/g,c=>sw[c]).replace(/[A-Za-z0-9][A-Za-z0-9.,:;\/\-]*/g,w=>[...w].reverse().join(""));
 }
 let txS=null;
 function txPrev(){
@@ -1181,6 +1183,7 @@ function saveTx(){
 }
 $("eot").onclick=openTx;
 $("txok").onclick=saveTx;$("txno").onclick=closeTx;
+$("txclr").onclick=()=>{$("txa").value="";txPrev();$("txa").focus()};
 $("txdel").onclick=()=>{if(!txS)return;const{p,k}=txS;closeTx();commit(()=>{if(p.rects[k])delete p.rects[k].t})};
 $("tx").addEventListener("click",e=>{if(e.target===$("tx"))closeTx()});
 $("txa").addEventListener("input",txPrev);$("txb").onchange=txPrev;$("txz").oninput=txPrev;
