@@ -700,7 +700,7 @@ async function main(){
   p.rects.forEach((r,k)=>{
     const v=rotN(r,p.rot),d=document.createElement("div");
     d.className="cov"+(prev?"":" e")+(k===sr?" sel":"");d.dataset.k=k;
-    put(d,v);
+    put(d,v);if(prev)d.style.background=bgFor(p,r);
     if(!prev){
       ["nw","n","ne","e","se","s","sw","w"].forEach(h=>{const x=document.createElement("i");x.className="hd";x.dataset.h=h;d.append(x)});
       const b=document.createElement("button");b.textContent="×";b.title="حذف المستطيل";
@@ -1025,11 +1025,47 @@ async function restore(){
     draw();msg("تم استرجاع شغلك السابق.");
   }catch(e){msg("تعذر استرجاع الشغل السابق.")}
 }
+
+/* لون المستطيل = لون خلفية الصفحة حوالين المستطيل */
+const BGC=new Map(),BGI=new Map(),BGQ=new Set();let BGT=0;
+const bgpk=p=>p.d+"_"+p.i+(p.nw?"n":"")+(p.cl?"c":"")+"_"+p.rot;
+const bgk=(p,r)=>bgpk(p)+"|"+[r.x,r.y,r.w,r.h].map(n=>n.toFixed(4)).join(",");
+function bgImg(p){
+  const k=bgpk(p);
+  if(!BGI.has(k)){
+    BGI.set(k,(async()=>{const cv=document.createElement("canvas");await paint(p,cv,1);return cv.getContext("2d").getImageData(0,0,cv.width,cv.height)})());
+    if(BGI.size>12)BGI.delete(BGI.keys().next().value);
+  }
+  return BGI.get(k);
+}
+function ringColor(im,v){
+  const W=im.width,H=im.height,d=im.data,m=3;
+  const x0=Math.round(v.x*W),y0=Math.round(v.y*H),x1=Math.round((v.x+v.w)*W),y1=Math.round((v.y+v.h)*H);
+  const bins=new Map();
+  const add=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return;const i=(y*W+x)*4,r=d[i],g=d[i+1],b=d[i+2],k=((r>>4)<<8)|((g>>4)<<4)|(b>>4),e=bins.get(k);if(e){e[0]++;e[1]+=r;e[2]+=g;e[3]+=b}else bins.set(k,[1,r,g,b])};
+  for(let x=x0-m;x<=x1+m;x++)for(let t=1;t<=m;t++){add(x,y0-t);add(x,y1+t)}
+  for(let y=y0;y<=y1;y++)for(let t=1;t<=m;t++){add(x0-t,y);add(x1+t,y)}
+  let best=null;for(const e of bins.values())if(!best||e[0]>best[0])best=e;
+  if(!best)return"#fff";
+  const r=Math.round(best[1]/best[0]),g=Math.round(best[2]/best[0]),b=Math.round(best[3]/best[0]);
+  if(r>=247&&g>=247&&b>=247)return"#fff";
+  return"rgb("+r+","+g+","+b+")";
+}
+async function bgCalc(p,r,k){
+  try{BGC.set(k,ringColor(await bgImg(p),rotN(r,p.rot)))}catch(e){BGC.set(k,"#fff")}
+}
+function bgFor(p,r){
+  const k=bgk(p,r),c=BGC.get(k);if(c)return c;
+  if(!BGQ.has(k)){BGQ.add(k);bgCalc(p,r,k).then(()=>{BGQ.delete(k);clearTimeout(BGT);BGT=setTimeout(()=>{thumbs();main()},120)})}
+  return"#fff";
+}
+async function ensureBg(p){for(const r of(p.rects||[])){const k=bgk(p,r);if(!BGC.has(k))await bgCalc(p,r,k)}}
+const bgRgb=(p,r)=>{const m=bgFor(p,r).match(/\d+/g);return m&&m.length>=3?PDFLib.rgb(m[0]/255,m[1]/255,m[2]/255):PDFLib.rgb(1,1,1)};
 async function flatPage(p,out){
   const S=p.cl?2:2.5,cv=document.createElement("canvas");
-  await paint(p,cv,S);
+  await paint(p,cv,S);await ensureBg(p);
   const g=cv.getContext("2d");g.fillStyle="#fff";
-  for(const r of p.rects){const v=rotN(r,p.rot);g.fillRect(v.x*cv.width-1,v.y*cv.height-1,v.w*cv.width+2,v.h*cv.height+2)}
+  for(const r of p.rects){const v=rotN(r,p.rot);g.fillStyle=bgFor(p,r);g.fillRect(v.x*cv.width-1,v.y*cv.height-1,v.w*cv.width+2,v.h*cv.height+2)}
   drawInk(g,p,cv.width,cv.height,true);
   let c2=cv;
   if(p.crop){
@@ -1279,6 +1315,7 @@ async function save(list,suf){
   if(!list.length)return;
   msg("جاري تجهيز الملف…");busy("جاري تجهيز الملف…");
   try{
+    for(const q of list)await ensureBg(q);
     const out=await PDFLib.PDFDocument.create(),libs=new Map();
     let k=0;const flat=q=>!!(q.cl||(secure&&(q.rects.length||q.crop))),nf=list.filter(flat).length;
     const pre=new Map(),need=new Map();
@@ -1298,7 +1335,7 @@ async function save(list,suf){
       const box=cp.getCropBox();
       for(const r of p.rects){
         const u=rotN(r,(4-base/90)%4);
-        cp.drawRectangle({x:box.x+u.x*box.width,y:box.y+(1-u.y-u.h)*box.height,width:u.w*box.width,height:u.h*box.height,color:PDFLib.rgb(1,1,1),borderWidth:0});
+        cp.drawRectangle({x:box.x+u.x*box.width,y:box.y+(1-u.y-u.h)*box.height,width:u.w*box.width,height:u.h*box.height,color:bgRgb(p,r),borderWidth:0});
       }
       for(const s of(p.ink||[])){
         const k4=(4-base/90)%4,bwp=(base/90)%2?box.height:box.width;
@@ -4677,8 +4714,8 @@ function host(){
       const pg=await getP(p),v=pg.getViewport({scale:1,rotation:(pg.rotate+p.rot*90)%360});
       const sc=Math.min(1600/((x1-x0)*v.width),6000/Math.max(v.width,v.height),5);
       const cv=document.createElement("canvas");await paint(p,cv,sc);
-      const g=cv.getContext("2d");g.fillStyle="#fff";
-      for(const r of p.rects||[]){const q=rotN(r,p.rot);g.fillRect(q.x*cv.width,q.y*cv.height,q.w*cv.width,q.h*cv.height)}
+      await ensureBg(p);const g=cv.getContext("2d");g.fillStyle="#fff";
+      for(const r of p.rects||[]){const q=rotN(r,p.rot);g.fillStyle=bgFor(p,r);g.fillRect(q.x*cv.width,q.y*cv.height,q.w*cv.width,q.h*cv.height)}
       const fake={rot:p.rot,ink:p.ink||[]},W=cv.width,H=cv.height;
       const tmp=document.createElement("canvas");tmp.width=W;tmp.height=H;drawInk(tmp.getContext("2d"),fake,W,H,false,"h");
       g.globalCompositeOperation="multiply";g.drawImage(tmp,0,0);g.globalCompositeOperation="source-over";drawInk(g,fake,W,H,false,"n");
@@ -4809,8 +4846,8 @@ function host(){
         const pg=await getP(p),v=pg.getViewport({scale:1,rotation:(pg.rotate+p.rot*90)%360});
         const cv=document.createElement("canvas");
         await paint(p,cv,Math.min(3,1500/Math.max(v.width,v.height)));
-        const g=cv.getContext("2d");g.fillStyle="#fff";
-        for(const r of p.rects){const q=rotN(r,p.rot);g.fillRect(q.x*cv.width,q.y*cv.height,q.w*cv.width,q.h*cv.height)}
+        await ensureBg(p);const g=cv.getContext("2d");g.fillStyle="#fff";
+        for(const r of p.rects){const q=rotN(r,p.rot);g.fillStyle=bgFor(p,r);g.fillRect(q.x*cv.width,q.y*cv.height,q.w*cv.width,q.h*cv.height)}
         if(conn===c&&pages[cur]===p){
           lastKey=full;lastInk=JSON.stringify([p.ink||[],nav]);
           c.send({k:"page",key,img:cv.toDataURL("image/jpeg",.82),w:cv.width,h:cv.height,rot:p.rot,ink:p.ink||[],nav,ack:acks.splice(0)});
