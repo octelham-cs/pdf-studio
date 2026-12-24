@@ -437,6 +437,9 @@ html.present #recdlg{display:none}
 .txr button{width:30px;height:30px;border-radius:50%;border:2px solid var(--bd);padding:0}
 .txr input[type=color]{width:34px;height:30px;padding:0;border:0;background:none}
 .txr input[type=range]{flex:1;min-width:120px}
+/* زراير تعديل المستطيل فوق شريط كلمة/سطر مش فوقه */
+html #eo button{white-space:nowrap;padding:8px 14px}
+body:has(#tb.on) #eo{transform:translateX(-50%) translateY(-56px)}
 </style>
 </head>
 <body>
