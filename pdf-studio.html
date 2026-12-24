@@ -440,6 +440,9 @@ html.present #recdlg{display:none}
 /* زراير تعديل المستطيل فوق شريط كلمة/سطر مش فوقه */
 html #eo button{white-space:nowrap;padding:8px 14px}
 html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
+#svd{display:none;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:14px}
+#svd.on{display:flex}
+.npa button small{display:block;font-weight:400;opacity:.85;font-size:12px;direction:ltr;margin-top:2px;word-break:break-all}
 </style>
 </head>
 <body>
@@ -516,6 +519,11 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 </div></div>
 <div id="cp"><button id="cpb">✓ إنهاء القص</button></div>
 <div id="eo"><button id="eot">✍️ اكتبي بدله</button><button id="eob">🔍 تعديل دقيق</button></div>
+<div id="svd"><div class="npc">
+<h4>حفظ التعديلات</h4>
+<div class="npa exa"><button id="svo" class="p">💾 على الملف الحالي<br><small id="svon"></small></button><button id="svn">📄 كملف جديد<br><small id="svnn"></small></button><button id="svc">إلغاء</button></div>
+<p id="svnote" style="color:var(--mu);font-size:13px;margin:10px 0 0"></p>
+</div></div>
 <div id="tx"><div class="npc">
 <h4>النص البديل</h4>
 <textarea id="txa" rows="3" placeholder="اكتبي النص الجديد هنا… (سيبيه فاضي لو عاوزة تمسحي الكلام بس)"></textarea>
@@ -1439,9 +1447,17 @@ function del(){
 }
 function rot(dir){const ix=idxs();commit(()=>ix.forEach(i=>pages[i].rot=(pages[i].rot+dir+4)%4))}
 
-async function save(list,suf){
+async function save(list,suf,mode){
   list=list||pages;
   if(!list.length)return;
+  let fh=null;
+  if(mode==="over"&&window.showSaveFilePicker){
+    fh=docs[0].fh||null;
+    try{
+      if(fh&&(await fh.queryPermission({mode:"readwrite"}))!=="granted"&&(await fh.requestPermission({mode:"readwrite"}))!=="granted")fh=null;
+      if(!fh)fh=await showSaveFilePicker({suggestedName:(docs[0].name||"file.pdf"),types:[{description:"PDF",accept:{"application/pdf":[".pdf"]}}]});
+    }catch(e){if(e&&e.name==="AbortError"){msg("تم إلغاء الحفظ.");return}fh=null}
+  }
   msg("جاري تجهيز الملف…");busy("جاري تجهيز الملف…");
   try{
     for(const q of list)await ensureBg(q);
@@ -1491,11 +1507,13 @@ async function save(list,suf){
       out.addPage(cp);
     }
     const bytes=await out.save();
-    const name=(docs[0].name||"file.pdf").replace(/\.pdf$/i,"")+(suf||"-edited")+".pdf";
+    const name=mode==="over"?(docs[0].name||"file.pdf").replace(/(\.pdf)?$/i,".pdf"):(docs[0].name||"file.pdf").replace(/\.pdf$/i,"")+(suf||"-edited")+".pdf";
     busy("جاري إرسال الملف للتحميل…");
-    if(dl)await dl.save({filename:name,data:bytes});
+    if(fh){const w=await fh.createWritable();await w.write(bytes);await w.close();docs[0].fh=fh}
+    else if(dl)await dl.save({filename:name,data:bytes});
     else{const u=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"})),a=document.createElement("a");a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
-    msg("تم الحفظ: "+name+(nf?" — "+nf+" صفحة اتحوّلت لصور عشان المحذوف يتمسح فعلاً":""));return true;
+    if(!suf&&window.__psSaved)window.__psSaved();
+    msg(mode==="over"?(fh?"تم الحفظ على الملف الحالي: "+name:"نزّلت الملف بنفس اسم الأصلي ("+name+") — المتصفح ده مش بيسمح بالكتابة فوق الملف، استبدليه يدوي لو عاوزة."):"تم الحفظ: "+name+(nf?" — "+nf+" صفحة اتحوّلت لصور عشان المحذوف يتمسح فعلاً":""));return true;
   }catch(e){msg(e&&e.code==="declined"?"تم إلغاء الحفظ.":"حصل خطأ أثناء الحفظ: "+(e&&e.message||e))}finally{busy(false)}
 }
 
@@ -1509,7 +1527,18 @@ $("bcc").onclick=()=>{const p=pages[cur];if(p&&p.crop)commit(()=>{p.crop=null})}
 $("bu").onclick=undo;$("bt").onclick=redo;
 $("bp").onclick=()=>{prev=!prev;main();upd()};
 $("bz1").onclick=()=>{z=Math.max(.4,z-.2);main()};$("bz2").onclick=()=>{z=Math.min(3,z+.2);main()};
-$("bs").onclick=()=>save();$("bx").onclick=openEx;
+function openSv(){
+  if(!pages.length)return;
+  const n=(docs[0].name||"file.pdf").replace(/(\.pdf)?$/i,".pdf"),nn=n.replace(/\.pdf$/i,"")+"-edited.pdf";
+  $("svon").textContent=n;$("svnn").textContent=nn;
+  $("svnote").textContent=window.showSaveFilePicker?"عند «الملف الحالي» هتختاري نفس الملف في النافذة وتأكدي الاستبدال.":"المتصفح ده مش بيكتب فوق الملف مباشرة، فهينزّل بنفس الاسم وتستبدليه بإيدك.";
+  $("svd").classList.add("on");
+}
+$("bs").onclick=openSv;
+$("svo").onclick=()=>{$("svd").classList.remove("on");save(null,null,"over")};
+$("svn").onclick=()=>{$("svd").classList.remove("on");save()};
+$("svc").onclick=()=>$("svd").classList.remove("on");
+$("svd").addEventListener("click",e=>{if(e.target===$("svd"))$("svd").classList.remove("on")});$("bx").onclick=openEx;
 document.addEventListener("keydown",e=>{
   if((e.ctrlKey||e.metaKey)&&e.key==="z"){e.preventDefault();undo()}
   else if((e.ctrlKey||e.metaKey)&&e.key==="y"){e.preventDefault();redo()}
@@ -4720,7 +4749,7 @@ function host(){
   const findP=k=>pages.find(p=>keyOf(p)===k);
   let dirty=false;
   try{const oc=window.commit;if(typeof oc==="function")window.commit=function(){dirty=true;return oc.apply(this,arguments)}}catch(e){}
-  const bsv=$("bs");if(bsv)bsv.addEventListener("click",()=>{dirty=false});
+  window.__psSaved=()=>{dirty=false};
   addEventListener("beforeunload",e=>{if((dirty&&typeof pages!=="undefined"&&pages.length)||rec){e.preventDefault();e.returnValue=""}});
   const hsend=m=>{try{conn&&conn.open&&conn.send(m)}catch(e){}};
   const TMH=timerUI(document.body,(o,s)=>{TMH.apply(TMH.next(o,s));hsend({k:"wtm",s:TMH.get()})},true);
