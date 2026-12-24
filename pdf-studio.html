@@ -1129,6 +1129,17 @@ async function inkColorOf(p,r){
     return"#"+h2(sr_)+h2(sg)+h2(sb);
   }catch(e){return"#111111"}
 }
+function joinItems(T,its){
+  let out="",prev=null;
+  for(const it of its){
+    if(prev){
+      const A=prev.full,B=it.full,gap=Math.min(Math.abs(B.x-(A.x+A.w)),Math.abs(A.x-(B.x+B.w))),hh=Math.max(A.h,B.h)*(T.asp||1);
+      if(gap>.12*hh&&!/\s$/.test(out)&&!/^\s/.test(it.str))out+=" ";
+    }
+    out+=it.str;prev=it;
+  }
+  return out;
+}
 function fixAr(s){
   s=String(s||"").normalize("NFKC").replace(/\s+/g," ").trim();
   if(!/[\u0600-\u06FF]/.test(s))return s;
@@ -1147,7 +1158,7 @@ async function openTx(){
   const r=p.rects[sr],t=r.t||{};
   let str=t.s;
   if(str==null){
-    try{const T=await textBoxes(p);str=T.filter(it=>{const cx=it.full.x+it.full.w/2,cy=it.full.y+it.full.h/2;return cx>r.x&&cx<r.x+r.w&&cy>r.y&&cy<r.y+r.h}).map(it=>it.str).join(" ")}catch(e){str=""}
+    try{const T=await textBoxes(p);str=joinItems(T,T.filter(it=>{const cx=it.full.x+it.full.w/2,cy=it.full.y+it.full.h/2;return cx>r.x&&cx<r.x+r.w&&cy>r.y&&cy<r.y+r.h}))}catch(e){str=""}
   }
   if(t.s==null)str=fixAr(str);
   const col=t.c||await inkColorOf(p,r);
