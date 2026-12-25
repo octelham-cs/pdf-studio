@@ -454,6 +454,10 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 .snp{position:absolute;border:2px dashed #16a34a;background:rgba(22,163,74,.14);pointer-events:none;box-sizing:border-box}
 .snp b{position:absolute;top:-1px;left:-1px;background:#16a34a;color:#fff;font-size:12px;min-width:20px;text-align:center;padding:1px 5px;border-radius:0 0 8px 0}
 .snp i{position:absolute;top:-12px;right:-12px;width:26px;height:26px;border-radius:50%;background:#dc2626;color:#fff;font-style:normal;font-size:13px;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;box-shadow:0 1px 5px rgba(0,0,0,.4)}
+#snm{display:none;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:14px}
+#snm.on{display:flex}
+#snm .npa small{direction:rtl;word-break:normal}
+.exa button:not(.p){background:var(--sh);color:var(--tx)}
 </style>
 </head>
 <body>
@@ -531,6 +535,11 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 </div></div>
 <div id="cp"><button id="cpb">✓ إنهاء القص</button></div>
 <div id="sn"><span id="snc"></span><button id="snsave" class="p">📁 احفظي كملف</button><button id="snundo" title="شيلي آخر قصاصة">↩</button><button id="snclr" title="امسحي الكل">🗑</button><button id="snx">✓</button></div>
+<div id="snm"><div class="npc">
+<h4>إزاي ترتّبي القصاصات؟</h4>
+<div class="npa exa"><button id="snm1" class="p">📄 كل قصاصة في صفحة لوحدها<br><small>أنسب لو القصاصات كبيرة. الجزء بيفضل نص قابل للتحديد</small></button><button id="snm2">🧱 رصّ القصاصات على صفحات A4<br><small>أكتر من قصاصة في الصفحة، وبتتحوّل لصور</small></button><button id="snmc">إلغاء</button></div>
+<label class="exl" style="margin-top:10px"><input type="checkbox" id="snrtl" checked> الترتيب من اليمين لليسار</label>
+</div></div>
 <div id="eo"><button id="eot">✍️ اكتبي بدله</button><button id="eob">🔍 تعديل دقيق</button></div>
 <div id="svd"><div class="npc">
 <h4>حفظ التعديلات</h4>
@@ -1220,26 +1229,56 @@ $("txa").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape")
 $("txcol").addEventListener("click",e=>{const b=e.target.closest("button[data-c]");if(!b||!txS)return;txS.c=b.dataset.c;$("txcc").value=txS.c;txPrev()});
 $("txcc").oninput=()=>{if(txS){txS.c=$("txcc").value;txPrev()}};
 const FLC=new Map();let FLB=0;
+async function flatGet(p){
+  const S=p.cl?2:2.5,key=bgpk(p)+"|"+S+"|"+JSON.stringify([p.rects,p.ink,p.crop]);
+  let hit=FLC.get(key);
+  if(!hit){hit=await flatRender(p,S);FLC.set(key,hit);FLB+=hit.b.length;while(FLB>120e6&&FLC.size>1){const k0=FLC.keys().next().value;FLB-=FLC.get(k0).b.length;FLC.delete(k0)}}
+  return hit;
+}
 
 /* قصاصات: أجزاء من صفحات كتير → ملف واحد */
 let snips=[];
 function snValid(){return snips.filter(s=>pages.includes(s.p))}
 function addSnip(p,r){snips.push({p,crop:r});msg("اتضافت القصاصة رقم "+snValid().length+".");main();upd()}
 function delSnip(n){snips.splice(n,1);main();upd()}
-async function snipSave(){
+async function snipSave(mode){
   const L=snValid().map(s=>({...s.p,crop:{...s.crop}}));
   if(!L.length){msg("مفيش قصاصات لسه.");return}
-  await save(L,"-snips");
+  if(mode!=="pack"){await save(L,"-snips");return}
+  const rtl=$("snrtl").checked;
+  busy("جاري رصّ القصاصات…");
+  try{
+    for(const q of L)await ensureBg(q);
+    const out=await PDFLib.PDFDocument.create(),PW=595.28,PH=841.89,M=28,G=12,UW=PW-2*M,UH=PH-2*M;
+    let pg=null,x=0,y=0,rh=0,k=0;
+    const np=()=>{pg=out.addPage([PW,PH]);x=0;y=0;rh=0};
+    for(const q of L){
+      busy("جاري رصّ القصاصات… "+(++k)+"/"+L.length);
+      const hit=await flatGet(q),f=Math.min(1,UW/hit.w,UH/hit.h),w=hit.w*f,h=hit.h*f;
+      if(!pg)np();
+      if(x>0&&x+w>UW){y+=rh+G;x=0;rh=0}
+      if(y+h>UH)np();
+      const img=await out.embedJpg(hit.b);
+      pg.drawImage(img,{x:rtl?PW-M-x-w:M+x,y:PH-M-y-h,width:w,height:h});
+      x+=w+G;rh=Math.max(rh,h);
+    }
+    const bytes=await out.save(),name=(docs[0].name||"file.pdf").replace(/\.pdf$/i,"")+"-snips.pdf";
+    if(dl)await dl.save({filename:name,data:bytes});
+    else{const u=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"})),a=document.createElement("a");a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+    msg("تم الحفظ: "+name+" — "+L.length+" قصاصة على "+out.getPageCount()+" صفحة.");
+  }catch(e){msg("حصل خطأ أثناء الحفظ: "+(e&&e.message||e))}finally{busy(false)}
 }
 $("bsn").onclick=()=>{const on=tool==="snip"&&!prev;tool=on?"pan":"snip";prev=false;if(!on)msg("اسحبي مستطيل على الجزء اللي عاوزاه. كرري في أي صفحة، وبعدين دوسي «احفظي كملف».");main();upd()};
-$("snsave").onclick=snipSave;
+$("snsave").onclick=()=>{const nv=snValid().length;if(nv<2){snipSave("each");return}$("snm").classList.add("on")};
+$("snm1").onclick=()=>{$("snm").classList.remove("on");snipSave("each")};
+$("snm2").onclick=()=>{$("snm").classList.remove("on");snipSave("pack")};
+$("snmc").onclick=()=>$("snm").classList.remove("on");
+$("snm").addEventListener("click",e=>{if(e.target===$("snm"))$("snm").classList.remove("on")});
 $("snundo").onclick=()=>{if(snips.length){snips.pop();main();upd()}};
 $("snclr").onclick=()=>{if(snips.length&&confirm("تمسحي كل القصاصات ("+snips.length+")؟")){snips=[];main();upd()}};
 $("snx").onclick=()=>{tool="pan";main();upd()};
 async function flatPage(p,out){
-  const S=p.cl?2:2.5,key=bgpk(p)+"|"+S+"|"+JSON.stringify([p.rects,p.ink,p.crop]);
-  let hit=FLC.get(key);
-  if(!hit){hit=await flatRender(p,S);FLC.set(key,hit);FLB+=hit.b.length;while(FLB>120e6&&FLC.size>1){const k0=FLC.keys().next().value;FLB-=FLC.get(k0).b.length;FLC.delete(k0)}}
+  const hit=await flatGet(p);
   const img=await out.embedJpg(hit.b);out.addPage([hit.w,hit.h]).drawImage(img,{x:0,y:0,width:hit.w,height:hit.h});
 }
 async function flatRender(p,S){
