@@ -443,6 +443,17 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 #svd{display:none;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:14px}
 #svd.on{display:flex}
 .npa button small{display:block;font-weight:400;opacity:.85;font-size:12px;direction:ltr;margin-top:2px;word-break:break-all}
+#sn{display:none;position:fixed;z-index:18;left:50%;transform:translateX(-50%);bottom:122px;background:var(--pn);border:1px solid var(--bd);border-radius:22px;padding:4px;gap:4px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.3);animation:fade .18s ease;white-space:nowrap}
+#sn.on{display:flex}
+#sn span{padding:0 10px;font-size:13px}
+#sn button{border:0;border-radius:18px;padding:8px 14px;background:var(--sh);color:var(--tx)}
+#sn button.p{background:var(--ac);color:var(--ac2)}
+#sn button:disabled{opacity:.4}
+#sn,.snp{}
+@media (max-width:760px){#sn{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+.snp{position:absolute;border:2px dashed #16a34a;background:rgba(22,163,74,.14);pointer-events:none;box-sizing:border-box}
+.snp b{position:absolute;top:-1px;left:-1px;background:#16a34a;color:#fff;font-size:12px;min-width:20px;text-align:center;padding:1px 5px;border-radius:0 0 8px 0}
+.snp i{position:absolute;top:-12px;right:-12px;width:26px;height:26px;border-radius:50%;background:#dc2626;color:#fff;font-style:normal;font-size:13px;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;box-shadow:0 1px 5px rgba(0,0,0,.4)}
 </style>
 </head>
 <body>
@@ -473,6 +484,7 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 <button id="bl"><b>⟲</b><small>تدوير يسار</small></button>
 <button id="bc"><b>✂</b><small>قص</small></button>
 <button id="bcc"><b>✖</b><small>إلغاء القص</small></button>
+<button id="bsn"><b>🧩</b><small>قصاصات لملف</small></button>
 <button id="ba"><b>📋</b><small>طبّق على الكل</small></button>
 <button id="bwm"><b>💧</b><small>إزالة العلامة المائية</small></button>
 </div></section>
@@ -518,6 +530,7 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 <div class="npa"><button id="npok" class="p">إضافة</button><button id="npno">إلغاء</button></div>
 </div></div>
 <div id="cp"><button id="cpb">✓ إنهاء القص</button></div>
+<div id="sn"><span id="snc"></span><button id="snsave" class="p">📁 احفظي كملف</button><button id="snundo" title="شيلي آخر قصاصة">↩</button><button id="snclr" title="امسحي الكل">🗑</button><button id="snx">✓</button></div>
 <div id="eo"><button id="eot">✍️ اكتبي بدله</button><button id="eob">🔍 تعديل دقيق</button></div>
 <div id="svd"><div class="npc">
 <h4>حفظ التعديلات</h4>
@@ -612,7 +625,7 @@ function bindDraw(ov,p,ic,ih){
       m={mode:h||"move",i,el,s,v0:rotN(p.rects[i],p.rot),nv:null};
     }else{
       setSel(-1);
-      const g=document.createElement("div");g.className="cov g"+(tool==="crop"?" c":"");ov.append(g);
+      const g=document.createElement("div");g.className="cov g"+(tool==="crop"||tool==="snip"?" c":"");ov.append(g);
       m={mode:"new",s,g};
     }
   };
@@ -642,6 +655,7 @@ function bindDraw(ov,p,ic,ih){
       if(r.w<.005||r.h<.005)return;
       r=rotN(r,(4-p.rot)%4);
       if(tool==="crop"){commit(()=>{p.crop=r});return}
+      if(tool==="snip"){addSnip(p,r);return}
       commit(()=>{p.rects.push(r);sr=p.rects.length-1;srP=p});
     }else if(q.nv){const b=rotN(q.nv,(4-p.rot)%4);commit(()=>{const o=p.rects[q.i];if(o&&o.t)b.t=o.t;p.rects[q.i]=b})}
   };
@@ -719,11 +733,17 @@ async function main(){
   cv.style.width=cw+"px";cv.style.height=ch+"px";
   const w=document.createElement("div");w.className="pg";
   const inn=document.createElement("div");inn.className="in";inn.style.width=cw+"px";inn.style.height=ch+"px";
-  const ov=document.createElement("div");ov.className="ov"+(tool==="crop"&&!prev?" cropping":"")+(tool==="pan"||prev?" pan":"")+(tool==="txt"&&!prev?" tap":"")+(tool==="pen"&&!prev?" pen":"");
+  const ov=document.createElement("div");ov.className="ov"+((tool==="crop"||tool==="snip")&&!prev?" cropping":"")+(tool==="pan"||prev?" pan":"")+(tool==="txt"&&!prev?" tap":"")+(tool==="pen"&&!prev?" pen":"");
   const cr=p.crop?rotN(p.crop,p.rot):null;
   if(cr&&prev){w.style.cssText="overflow:hidden;width:"+cr.w*cw+"px;height:"+cr.h*ch+"px";inn.style.margin=(-cr.y*ch)+"px 0 0 "+(-cr.x*cw)+"px"}
   if(cr&&!prev){const dm=document.createElement("div");dm.className="dim";const a=cr.x*100,b=cr.y*100,c=(cr.x+cr.w)*100,d=(cr.y+cr.h)*100;dm.style.clipPath="polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,"+a+"% "+b+"%,"+a+"% "+d+"%,"+c+"% "+d+"%,"+c+"% "+b+"%,"+a+"% "+b+"%)";ov.append(dm)}
   if(srP!==p){sr=-1;srP=p}
+  if(tool==="snip"&&!prev)snips.forEach((s,n)=>{
+    if(s.p!==p)return;
+    const v=rotN(s.crop,p.rot),d=document.createElement("div");d.className="snp";put(d,v);
+    d.innerHTML="<b>"+(n+1)+"</b>";const x=document.createElement("i");x.textContent="✕";
+    x.onpointerdown=e=>{e.stopPropagation();e.preventDefault();delSnip(n)};d.append(x);ov.append(d);
+  });
   p.rects.forEach((r,k)=>{
     const v=rotN(r,p.rot),d=document.createElement("div");
     d.className="cov"+(prev?"":" e")+(k===sr?" sel":"");d.dataset.k=k;
@@ -789,6 +809,7 @@ function upd(){
   $("th").style.display=has?"":"none";
   $("bsec").innerHTML="<b>🔒</b><small>حفظ آمن: "+(secure?"شغال":"متوقف")+"</small>";$("bauto").innerHTML="<b>💾</b><small>حفظ تلقائي: "+(auto?"شغال":"متوقف")+"</small>";
   $("cp").classList.toggle("on",tool==="crop"&&!prev&&has);
+  {const nv=snValid().length;$("sn").classList.toggle("on",tool==="snip"&&!prev&&has);$("snc").textContent="🧩 "+nv+" قصاصة";$("snsave").disabled=!nv;$("snundo").disabled=!snips.length;$("snclr").disabled=!snips.length;$("bsn").disabled=!has;$("bsn").style.background=tool==="snip"?"var(--ac)":"";$("bsn").style.color=tool==="snip"?"var(--ac2)":""}
   $("tools").style.display=has?"":"none";$("zm").style.display=has?"flex":"none";$("zv").textContent=Math.round(z*100)+"%";
   $("eo").classList.toggle("on",!!((tool==="cover"||tool==="txt")&&!prev&&!edOn&&sr>=0&&pc&&srP===pc&&pc.rects[sr]));
   $("tb").classList.toggle("on",tool==="txt"&&!prev&&has);document.documentElement.classList.toggle("tbon",tool==="txt"&&!prev&&!!has);$("tw").classList.toggle("a",unit==="word");$("tl").classList.toggle("a",unit==="line");
@@ -1199,6 +1220,22 @@ $("txa").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape")
 $("txcol").addEventListener("click",e=>{const b=e.target.closest("button[data-c]");if(!b||!txS)return;txS.c=b.dataset.c;$("txcc").value=txS.c;txPrev()});
 $("txcc").oninput=()=>{if(txS){txS.c=$("txcc").value;txPrev()}};
 const FLC=new Map();let FLB=0;
+
+/* قصاصات: أجزاء من صفحات كتير → ملف واحد */
+let snips=[];
+function snValid(){return snips.filter(s=>pages.includes(s.p))}
+function addSnip(p,r){snips.push({p,crop:r});msg("اتضافت القصاصة رقم "+snValid().length+".");main();upd()}
+function delSnip(n){snips.splice(n,1);main();upd()}
+async function snipSave(){
+  const L=snValid().map(s=>({...s.p,crop:{...s.crop}}));
+  if(!L.length){msg("مفيش قصاصات لسه.");return}
+  await save(L,"-snips");
+}
+$("bsn").onclick=()=>{const on=tool==="snip"&&!prev;tool=on?"pan":"snip";prev=false;if(!on)msg("اسحبي مستطيل على الجزء اللي عاوزاه. كرري في أي صفحة، وبعدين دوسي «احفظي كملف».");main();upd()};
+$("snsave").onclick=snipSave;
+$("snundo").onclick=()=>{if(snips.length){snips.pop();main();upd()}};
+$("snclr").onclick=()=>{if(snips.length&&confirm("تمسحي كل القصاصات ("+snips.length+")؟")){snips=[];main();upd()}};
+$("snx").onclick=()=>{tool="pan";main();upd()};
 async function flatPage(p,out){
   const S=p.cl?2:2.5,key=bgpk(p)+"|"+S+"|"+JSON.stringify([p.rects,p.ink,p.crop]);
   let hit=FLC.get(key);
