@@ -510,7 +510,8 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 <div id="zm"><button id="zo1" title="تصغير">−</button><span id="zv">100%</span><button id="zo2" title="تكبير">+</button></div>
 <div id="pn">
 <div class="tabs" data-k="g"><button data-v="w" class="a">✍️ كتابة</button><button data-v="h">🖍 هايلايتر</button><button data-v="e">🧽 ممحاة</button></div>
-<div class="pns" id="pnty"><small>نوع القلم</small><div class="seg" data-k="t"><button data-v="p" class="a"><b>✒️</b><small>حبر</small></button><button data-v="n"><b>✏️</b><small>رصاص</small></button><button data-v="m"><b>🖊</b><small>ماركر</small></button><button data-v="c"><b>🖋</b><small>خط</small></button></div></div>
+<div class="pns" id="pnty"><small>نوع القلم</small><div class="seg" data-k="t"><button data-v="p" class="a"><b>✒️</b><small>حبر</small></button><button data-v="n"><b>✏️</b><small>رصاص</small></button><button data-v="m"><b>🖊</b><small>ماركر</small></button><button data-v="c"><b>🖋</b><small>خط</small></button><button data-v="g"><b>💡</b><small>نيون</small></button><button data-v="k"><b>🧱</b><small>طباشير</small></button></div></div>
+<div class="pns" id="pnsh"><small>الشكل</small><div class="seg" data-k="sh"><button data-v="" class="a"><b>✍️</b><small>حر</small></button><button data-v="line"><b>╱</b><small>خط</small></button><button data-v="arrow"><b>➚</b><small>سهم</small></button><button data-v="rect"><b>▭</b><small>مستطيل</small></button><button data-v="ellipse"><b>◯</b><small>دايرة</small></button></div></div>
 <div class="pns" id="pncl"><small>اللون</small><div class="sw" id="pnsw"></div></div>
 <div class="pns"><small>الحجم</small><div class="pnz"><canvas id="pnpv" width="110" height="38"></canvas><input type="range" id="pnz" min="1" max="40"><span id="pnzv">7</span></div></div>
 </div>
@@ -670,7 +671,7 @@ function bindDraw(ov,p,ic,ih){
   };
   ov.onpointercancel=()=>{if(m&&m.g)m.g.remove();m=null};
   if(tool==="pen"&&!prev){
-    let cs=null,er=false,pushed=false,eb=null;
+    let cs=null,er=false,pushed=false,eb=null,shp=null;
     const ctx=ic.getContext("2d"),ctxh=ih.getContext("2d");
     const redraw=ex=>{
       ctx.clearRect(0,0,ic.width,ic.height);ctxh.clearRect(0,0,ih.width,ih.height);
@@ -682,13 +683,14 @@ function bindDraw(ov,p,ic,ih){
       ov.setPointerCapture(e.pointerId);const q=pt(e);
       if(pnOpen){pnOpen=false;$("pn").classList.remove("on");$("pnc").classList.add("on");$("pncd").style.background=pen.t==="e"?"transparent":(pen.t==="h"?pen.ch:pen.cp)}
       if(pen.t==="e"){er=true;pushed=false;eb=snap();doErase(q)}
-      else{cs={t:pen.t,c:pen.t==="h"?pen.ch:pen.cp,w:penW(pen.t),pts:[[q.x,q.y]]};redraw(cs)}
+      else{cs={t:pen.t,c:pen.t==="h"?pen.ch:pen.cp,w:penW(pen.t),pts:[[q.x,q.y]]};shp=(pen.sh&&pen.t!=="h")?{k:pen.sh,a:[q.x,q.y]}:null;redraw(cs)}
     });
     ov.addEventListener("pointermove",e=>{
       if(pinching)return;
       if(er){doErase(pt(e));return}
       if(!cs)return;
       const q=pt(e),l=cs.pts[cs.pts.length-1];
+      if(shp){cs.pts=shapeP(shp.k,shp.a,[q.x,q.y],ic.height/ic.width);redraw(cs);return}
       if(Math.hypot(q.x-l[0],q.y-l[1])<.0008)return;
       cs.pts.push([q.x,q.y]);redraw(cs);
     });
@@ -697,6 +699,7 @@ function bindDraw(ov,p,ic,ih){
       if(er){er=false;if(pushed)draw();return}
       if(!cs)return;
       const st=cs;cs=null;
+      if(shp){const sh0=shp;shp=null;if(st.pts.length<2){redraw();return}}
       st.pts=st.pts.map(a=>{const b=rotN({x:a[0],y:a[1],w:0,h:0},(4-p.rot)%4);return[+b.x.toFixed(4),+b.y.toFixed(4)]});
       commit(()=>{(p.ink=p.ink||[]).push(st)});
     });
@@ -1228,6 +1231,28 @@ $("txa").addEventListener("input",txPrev);$("txb").onchange=txPrev;$("txz").onin
 $("txa").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape")closeTx();else if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();saveTx()}});
 $("txcol").addEventListener("click",e=>{const b=e.target.closest("button[data-c]");if(!b||!txS)return;txS.c=b.dataset.c;$("txcc").value=txS.c;txPrev()});
 $("txcc").oninput=()=>{if(txS){txS.c=$("txcc").value;txPrev()}};
+
+/* أشكال بالماوس/القلم على الـ PDF */
+const dens2=(a,b,n)=>{const o=[];for(let i=0;i<=n;i++)o.push([a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]);return o};
+function shapeP(kind,a,b,asp){
+  const r=q=>[+q[0].toFixed(4),+q[1].toFixed(4)];
+  if(kind==="line")return[a,b];
+  if(kind==="arrow"){
+    const dx=b[0]-a[0],dy=(b[1]-a[1])*asp,L=Math.hypot(dx,dy)||1e-6,u=[dx/L,dy/L],h=Math.min(.04,L*.4);
+    const rot=s=>{const c=Math.cos(.5),n=Math.sin(.5)*s;return[u[0]*c-u[1]*n,u[1]*c+u[0]*n]};
+    const p1=rot(1),p2=rot(-1);
+    const w1=r([b[0]-h*p1[0],b[1]-h*p1[1]/asp]),w2=r([b[0]-h*p2[0],b[1]-h*p2[1]/asp]);
+    return dens2(a,b,8).concat([b,b],dens2(b,w1,3),[w1,w1,b,b],dens2(b,w2,3),[w2,w2]).map(r);
+  }
+  if(kind==="rect"){
+    const c=[a,[b[0],a[1]],b,[a[0],b[1]],a];let o=[];
+    for(let i=0;i<4;i++){o=o.concat([c[i],c[i],c[i]]);o=o.concat(dens2(c[i],c[i+1],4).slice(1,-1))}
+    return o.concat([a,a,a]).map(r);
+  }
+  const cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2,rx=Math.abs(b[0]-a[0])/2,ry=Math.abs(b[1]-a[1])/2,o=[];
+  for(let i=0;i<=48;i++){const t=i/48*Math.PI*2;o.push(r([cx+rx*Math.cos(t),cy+ry*Math.sin(t)]))}
+  return o;
+}
 const FLC=new Map();let FLB=0;
 async function flatGet(p){
   const S=p.cl?2:2.5,key=bgpk(p)+"|"+S+"|"+JSON.stringify([p.rects,p.ink,p.crop]);
@@ -1298,7 +1323,7 @@ async function flatRender(p,S){
 const KW={g:.0011,k:.0013,p:.0009,n:.0007,m:.0009,c:.0009,h:.0022,e:.0035};
 const penW=t=>KW[t]*pen.sz[t];
 const SWP={p:["#111827","#ffffff","#ef4444","#f97316","#facc15","#22c55e","#3b82f6","#ec4899"],h:["#ffeb00","#3ddc84","#ff4fa3","#38bdf8","#ff9f1a","#b46bff","#22e6e6","#ff5c5c"]};
-let pen={t:"p",cp:"#111827",ch:"#ffeb00",sz:{p:7,n:5,m:14,c:12,h:14,e:12}};
+let pen={t:"p",cp:"#111827",ch:"#ffeb00",sh:"",sz:{p:7,n:5,m:14,c:12,h:14,e:12,g:7,k:12}};
 let pnOpen=true;
 const rgbOf=h=>PDFLib.rgb(parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255);
 const dseg=(x,y,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((x-a[0])*dx+(y-a[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)};
@@ -1392,10 +1417,10 @@ function pnUpd(){
   $("pnsw").innerHTML=pal.map(c=>'<button data-c="'+c+'" style="background:'+c+'"'+(c===cc?' class="a"':'')+'></button>').join("")+'<input type="color" id="pncc" value="'+cc+'">';
   const grp=pen.t==="h"?"h":pen.t==="e"?"e":"w";
   $("pn").querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("a",b.dataset.v===grp));
-  $("pnty").style.display=grp==="w"?"":"none";$("pncl").style.display=grp==="e"?"none":"";
+  $("pnty").style.display=grp==="w"?"":"none";$("pnsh").style.display=grp==="w"?"":"none";$("pnsh").querySelectorAll("button").forEach(b=>b.classList.toggle("a",b.dataset.v===(pen.sh||"")));$("pncl").style.display=grp==="e"?"none":"";
   $("pnty").querySelectorAll("button").forEach(b=>b.classList.toggle("a",b.dataset.v===pen.t));
   $("pnz").value=pen.sz[pen.t];$("pnzv").textContent=pen.sz[pen.t];
-  $("pnce").textContent={p:"✒️",n:"✏️",m:"🖊",c:"🖋",h:"🖍",e:"🧽"}[pen.t];$("pncd").style.background=pen.t==="e"?"transparent":cc;
+  $("pnce").textContent={p:"✒️",n:"✏️",m:"🖊",c:"🖋",g:"💡",k:"🧱",h:"🖍",e:"🧽"}[pen.t];$("pncd").style.background=pen.t==="e"?"transparent":cc;
   pnPrev();
 }
 const b2s=b=>{let s="";for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return s};
@@ -1668,7 +1693,7 @@ $("bn").onclick=()=>{const w=tool==="pen"&&!prev;tool=w?"pan":"pen";prev=false;p
 $("pn").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   if(b.dataset.c){if(pen.t==="h")pen.ch=b.dataset.c;else pen.cp=b.dataset.c}
-  else if(b.dataset.v!==undefined){const k=b.parentNode.dataset.k;if(k==="g")pen.t=b.dataset.v==="w"?(pen.lw||"p"):b.dataset.v;else{pen.t=b.dataset.v;pen.lw=b.dataset.v}}
+  else if(b.dataset.v!==undefined){const k=b.parentNode.dataset.k;if(k==="g")pen.t=b.dataset.v==="w"?(pen.lw||"p"):b.dataset.v;else if(k==="sh"){pen.sh=b.dataset.v}else{pen.t=b.dataset.v;pen.lw=b.dataset.v}}
   pnUpd();
 });
 $("pn").addEventListener("input",e=>{
