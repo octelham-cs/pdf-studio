@@ -458,6 +458,13 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 #snm.on{display:flex}
 #snm .npa small{direction:rtl;word-break:normal}
 .exa button:not(.p){background:var(--sh);color:var(--tx)}
+.stp{margin-top:10px;border:1px solid var(--bd);border-radius:12px;padding:8px 10px;text-align:right}
+.stp summary{cursor:pointer;font-weight:600;font-size:14px}
+.str{margin-top:10px;padding-top:8px;border-top:1px dashed var(--bd)}
+.stc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.stp input[type=text],.stp select,.stp input[type=number]{padding:7px 9px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px}
+.stp input[type=text]{width:100%;margin-top:6px;box-sizing:border-box}
+#svd .npc{max-height:92vh;overflow:auto}
 </style>
 </head>
 <body>
@@ -545,6 +552,18 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 <div id="svd"><div class="npc">
 <h4>حفظ التعديلات</h4>
 <div class="npa exa"><button id="svo" class="p">💾 على الملف الحالي<br><small id="svon"></small></button><button id="svn">📄 كملف جديد<br><small id="svnn"></small></button><button id="svc">إلغاء</button></div>
+<details id="stbox" class="stp"><summary id="stsum">🏷 ختم الصفحات (مقفول)</summary>
+<div class="str"><label class="exl"><input type="checkbox" id="stn"> ترقيم الصفحات</label>
+<div class="stc"><select id="stnf"><option value="n">1</option><option value="nn">1 / 10</option><option value="p">صفحة 1</option><option value="pn">صفحة 1 من 10</option></select>
+<select id="stnp"><option value="bc">أسفل الوسط</option><option value="br">أسفل اليمين</option><option value="bl">أسفل اليسار</option><option value="tc">أعلى الوسط</option><option value="tr">أعلى اليمين</option><option value="tl">أعلى اليسار</option></select></div>
+<div class="stc"><label class="exl" style="margin:0"><input type="checkbox" id="stna"> أرقام عربية ١٢٣</label><label class="exl" style="margin:0">يبدأ من <input type="number" id="stn0" min="1" value="1" style="width:60px"></label></div></div>
+<div class="str"><label class="exl"><input type="checkbox" id="stf"> تذييل (أسفل كل صفحة)</label>
+<input type="text" id="stft" placeholder="مثال: أ. إلهام — حاسب آلي"></div>
+<div class="str"><label class="exl"><input type="checkbox" id="stw"> علامة مائية</label>
+<input type="text" id="stwt" placeholder="مثال: سري / نسخة الطالب">
+<div class="stc"><small>الوضوح</small><select id="stwo"><option value="10">خفيفة جدًا</option><option value="15">خفيفة</option><option value="25">متوسطة</option><option value="40">واضحة</option></select></div></div>
+<small style="color:var(--mu)">الختم بيتضاف على الملف المحفوظ بس، ومش على الملف المفتوح. وبيتقفل تاني كل مرة.</small>
+</details>
 <p id="svnote" style="color:var(--mu);font-size:13px;margin:10px 0 0"></p>
 </div></div>
 <div id="tx"><div class="npc">
@@ -1253,6 +1272,69 @@ function shapeP(kind,a,b,asp){
   for(let i=0;i<=48;i++){const t=i/48*Math.PI*2;o.push(r([cx+rx*Math.cos(t),cy+ry*Math.sin(t)]))}
   return o;
 }
+
+/* ختم الصفحات (اختياري): ترقيم / تذييل / علامة مائية */
+const STK="ps_stamp";
+function stLoad(){try{return JSON.parse(localStorage.getItem(STK))||{}}catch(e){return{}}}
+function stReset(){
+  const o=stLoad();
+  ["stn","stf","stw"].forEach(i=>$(i).checked=false);
+  $("stft").value=o.ft||"";$("stwt").value=o.wt||"";$("stnf").value=o.nf||"n";$("stnp").value=o.np||"br";$("stn0").value=o.n0||1;$("stna").checked=!!o.na;$("stwo").value=o.wo||"15";
+  $("stbox").open=false;stSum();
+}
+function stSum(){
+  const a=[];if($("stn").checked)a.push("ترقيم");if($("stf").checked)a.push("تذييل");if($("stw").checked)a.push("علامة مائية");
+  $("stsum").textContent="🏷 ختم الصفحات"+(a.length?" — "+a.join(" + "):" (مقفول)");
+}
+function readStamp(){
+  const o={n:$("stn").checked,f:$("stf").checked&&$("stft").value.trim()!=="",w:$("stw").checked&&$("stwt").value.trim()!=="",ft:$("stft").value.trim(),wt:$("stwt").value.trim(),nf:$("stnf").value,np:$("stnp").value,n0:Math.max(1,parseInt($("stn0").value)||1),na:$("stna").checked,wo:$("stwo").value};
+  try{localStorage.setItem(STK,JSON.stringify({ft:o.ft,wt:o.wt,nf:o.nf,np:o.np,n0:o.n0,na:o.na,wo:o.wo}))}catch(e){}
+  return(o.n||o.f||o.w)?o:null;
+}
+async function stTxt(text,px,color,bold){
+  const S=3,cv=document.createElement("canvas"),g=cv.getContext("2d"),fam=RTF(),f=(bold?"700 ":"400 ")+px*S+"px "+fam;
+  g.font=f;const w=Math.ceil(g.measureText(text).width)+8*S,h=Math.ceil(px*S*1.5);
+  cv.width=w;cv.height=h;g.font=f;g.fillStyle=color;g.textBaseline="middle";
+  const rtl=/[\u0590-\u08FF]/.test(text);g.direction=rtl?"rtl":"ltr";g.textAlign=rtl?"right":"left";
+  g.fillText(text,rtl?w-4*S:4*S,h/2);
+  const b=await new Promise(r=>cv.toBlob(r,"image/png"));
+  return{b:new Uint8Array(await b.arrayBuffer()),w:w/S,h:h/S};
+}
+async function applyStamp(out,o){
+  const pgs=out.getPages(),N=pgs.length,cache=new Map();
+  const toAr=s=>o.na?String(s).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]):String(s);
+  const img=async(key,mk)=>{if(!cache.has(key)){const t=await mk();cache.set(key,{e:await out.embedPng(t.b),w:t.w,h:t.h})}return cache.get(key)};
+  for(let i=0;i<N;i++){
+    const pg=pgs[i],cb=pg.getCropBox?pg.getCropBox():pg.getMediaBox(),bx=cb.x,by=cb.y,W=cb.width,H=cb.height,a=((pg.getRotation().angle%360)+360)%360;
+    const VW=a%180?H:W,VH=a%180?W:H;
+    const place=async(im,vx,vy,th,op)=>{
+      let x,y;
+      if(a===0){x=bx+vx;y=by+vy}else if(a===90){x=bx+W-vy;y=by+vx}else if(a===180){x=bx+W-vx;y=by+H-vy}else{x=bx+vy;y=by+H-vx}
+      pg.drawImage(im.e,{x,y,width:im.w,height:im.h,rotate:PDFLib.degrees(th+a),opacity:op});
+    };
+    const M=24;
+    if(o.f){
+      const im=await img("f|"+o.ft,()=>stTxt(o.ft,11,"#4b5563",false));
+      const up=o.n&&o.np==="bc"?16:0;
+      await place(im,(VW-im.w)/2,14+up,0,1);
+    }
+    if(o.n){
+      const num=i+o.n0,s=o.nf==="n"?toAr(num):o.nf==="nn"?toAr(num)+" / "+toAr(N+o.n0-1):o.nf==="p"?"صفحة "+toAr(num):"صفحة "+toAr(num)+" من "+toAr(N+o.n0-1);
+      const im=await img("n|"+s,()=>stTxt(s,12,"#374151",true));
+      const col=o.np.slice(1),row=o.np[0],vy=row==="b"?14:VH-M-im.h+6;
+      const vx=col==="c"?(VW-im.w)/2:col==="r"?VW-M-im.w:M;
+      await place(im,vx,vy,0,1);
+    }
+    if(o.w){
+      const k100=await img("w100|"+o.wt,()=>stTxt(o.wt,100,"#6b7280",true)),sc=Math.min(1.05*VW/k100.w,VH*.22/k100.h*1.0,3);
+      const key="w|"+o.wt+"|"+Math.round(VW);
+      let im=cache.get(key);
+      if(!im){const t=await stTxt(o.wt,Math.max(12,100*sc),"#6b7280",true);im={e:await out.embedPng(t.b),w:t.w,h:t.h};cache.set(key,im)}
+      const th=45,r=th*Math.PI/180,cx=VW/2,cy=VH/2,vx=cx-(im.w/2*Math.cos(r)-im.h/2*Math.sin(r)),vy=cy-(im.w/2*Math.sin(r)+im.h/2*Math.cos(r));
+      await place(im,vx,vy,th,(+o.wo||15)/100);
+    }
+  }
+}
 const FLC=new Map();let FLB=0;
 async function flatGet(p){
   const S=p.cl?2:2.5,key=bgpk(p)+"|"+S+"|"+JSON.stringify([p.rects,p.ink,p.crop]);
@@ -1553,7 +1635,7 @@ function del(){
 }
 function rot(dir){const ix=idxs();commit(()=>ix.forEach(i=>pages[i].rot=(pages[i].rot+dir+4)%4))}
 
-async function save(list,suf,mode){
+async function save(list,suf,mode,stamp){
   list=list||pages;
   if(!list.length)return;
   let fh=null;
@@ -1612,6 +1694,7 @@ async function save(list,suf,mode){
       cp.setRotation(PDFLib.degrees((base+p.rot*90)%360));
       out.addPage(cp);
     }
+    if(stamp){busy("جاري ختم الصفحات…");await applyStamp(out,stamp)}
     const bytes=await out.save();
     const name=mode==="over"?(docs[0].name||"file.pdf").replace(/(\.pdf)?$/i,".pdf"):(docs[0].name||"file.pdf").replace(/\.pdf$/i,"")+(suf||"-edited")+".pdf";
     busy("جاري إرسال الملف للتحميل…");
@@ -1638,14 +1721,16 @@ function openSv(){
   const n=(docs[0].name||"file.pdf").replace(/(\.pdf)?$/i,".pdf"),nn=n.replace(/\.pdf$/i,"")+"-edited.pdf";
   $("svon").textContent=n;$("svnn").textContent=nn;
   $("svnote").textContent=window.showSaveFilePicker?"عند «الملف الحالي» هتختاري نفس الملف في النافذة وتأكدي الاستبدال.":"المتصفح ده مش بيكتب فوق الملف مباشرة، فهينزّل بنفس الاسم وتستبدليه بإيدك.";
-  $("svd").classList.add("on");
+  stReset();$("svd").classList.add("on");
 }
 $("bs").onclick=openSv;
-$("svo").onclick=()=>{$("svd").classList.remove("on");save(null,null,"over")};
-$("svn").onclick=()=>{$("svd").classList.remove("on");save()};
+$("svo").onclick=()=>{$("svd").classList.remove("on");save(null,null,"over",readStamp())};
+$("svn").onclick=()=>{$("svd").classList.remove("on");save(null,null,null,readStamp())};
+$("svd").addEventListener("change",stSum);$("svd").addEventListener("input",stSum);
 $("svc").onclick=()=>$("svd").classList.remove("on");
 $("svd").addEventListener("click",e=>{if(e.target===$("svd"))$("svd").classList.remove("on")});$("bx").onclick=openEx;
 document.addEventListener("keydown",e=>{
+  if(e.target&&e.target.matches&&e.target.matches("input:not([type=range]):not([type=checkbox]):not([type=color]),textarea,select"))return;
   if((e.ctrlKey||e.metaKey)&&e.key==="z"){e.preventDefault();undo()}
   else if((e.ctrlKey||e.metaKey)&&e.key==="y"){e.preventDefault();redo()}
   else if(e.key==="Delete"&&pages.length){sr>=0?delRect():del()}
