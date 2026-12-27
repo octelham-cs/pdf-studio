@@ -1738,21 +1738,22 @@ function bigImages(doc,page,s){
     const ref=pageRes(page,m[5]);if(!ref)continue;
     const obj=doc.context.lookup(ref),dict=obj&&obj.dict;if(!dict)continue;
     const st=dict.get(PDFLib.PDFName.of("Subtype"));if(!st||String(st)!=="/Image")continue;
-    out.push({name:m[5],ref:String(ref),sm:!!dict.get(PDFLib.PDFName.of("SMask")),start:m.index,end:m.index+m[0].length});
+    const iw=dict.get(PDFLib.PDFName.of("Width")),ih=dict.get(PDFLib.PDFName.of("Height"));
+    out.push({name:m[5],ref:String(ref),dim:"d:"+(iw&&iw.toString())+"x"+(ih&&ih.toString()),sm:!!dict.get(PDFLib.PDFName.of("SMask")),start:m.index,end:m.index+m[0].length});
   }
   return out;
 }
 function planWm(doc){
   const pgs=doc.getPages(),texts=pgs.map(pg=>pageContent(doc,pg)),key=findWm(texts),ovc=new Map();
-  pgs.forEach((pg,i)=>{const seen=new Set();for(const b of bigImages(doc,pg,texts[i])){if(!b.sm)continue;const k=b.name+"|"+b.ref;if(seen.has(k))continue;seen.add(k);ovc.set(k,(ovc.get(k)||0)+1)}});
-  let ovKey=null;const need=Math.max(2,Math.ceil(pgs.length*.4));
-  for(const[k,n]of ovc)if(n>=need&&(!ovKey||n>ovc.get(ovKey)))ovKey=k;
+  pgs.forEach((pg,i)=>{const seen=new Set();for(const b of bigImages(doc,pg,texts[i])){if(!b.sm)continue;for(const k of [b.name+"|"+b.ref,b.dim+"|"+b.name]){if(seen.has(k))continue;seen.add(k);ovc.set(k,(ovc.get(k)||0)+1)}}});
+  const ovKey=new Set(),need=Math.max(2,Math.ceil(pgs.length*.4));
+  for(const[k,n]of ovc)if(n>=need)ovKey.add(k);
   let vec=false;const raster=[];
   pgs.forEach((pg,i)=>{
     let s=texts[i],changed=false;
     if(key){const o=stripWm(s,key);if(o!==null){s=o;changed=true}}
-    if(ovKey){
-      const bi=bigImages(doc,pg,s).filter(b=>b.name+"|"+b.ref===ovKey);
+    if(ovKey.size){
+      const bi=bigImages(doc,pg,s).filter(b=>ovKey.has(b.name+"|"+b.ref)||ovKey.has(b.dim+"|"+b.name));
       for(let j=bi.length-1;j>=0;j--){s=s.slice(0,bi[j].start)+s.slice(bi[j].end);changed=true}
     }
     if(changed){vec=true;pg.node.set(PDFLib.PDFName.of("Contents"),doc.context.register(doc.context.flateStream(s2b(s))))}
