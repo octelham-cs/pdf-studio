@@ -472,6 +472,22 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 #snq input[type=text]{padding:9px 11px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;font-size:15px;width:100%;box-sizing:border-box}
 #snq .sqm{margin:2px 0 6px}
 #snq select{padding:8px 9px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px}
+#snr{display:none;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:14px}
+#snr.on{display:flex}
+#snr .npc{display:flex;flex-direction:column;max-height:90vh}
+#snrl{overflow:auto;flex:1;min-height:80px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;touch-action:pan-y}
+.snri{display:flex;align-items:center;gap:10px;border:1px solid var(--bd);border-radius:12px;padding:6px 8px;background:var(--bg)}
+.snri.drag{opacity:.7;box-shadow:0 6px 18px rgba(0,0,0,.35);background:var(--sh)}
+.snrh{cursor:grab;font-size:22px;padding:4px 8px;touch-action:none;user-select:none;color:var(--mu)}
+.snri b{background:#16a34a;color:#fff;border-radius:50%;min-width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:13px}
+.snri img{flex:1;min-width:0;max-height:64px;object-fit:contain;object-position:right;background:#fff;border-radius:6px;border:1px solid var(--bd)}
+.snri small{color:var(--mu);white-space:nowrap}
+.snra{display:flex;gap:4px}
+.snra button{border:0;border-radius:8px;padding:6px 9px;background:var(--sh);color:var(--tx)}
+.snri{position:relative}
+.snri.drag{z-index:3}
+.snri.dpb{box-shadow:0 -3px 0 #16a34a}
+.snri.dpa{box-shadow:0 3px 0 #16a34a}
 </style>
 </head>
 <body>
@@ -549,7 +565,13 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 <div class="npa"><button id="npok" class="p">إضافة</button><button id="npno">إلغاء</button></div>
 </div></div>
 <div id="cp"><button id="cpb">✓ إنهاء القص</button></div>
-<div id="sn"><span id="snc"></span><button id="snsave" class="p">📁 احفظي كملف</button><button id="snundo" title="شيلي آخر قصاصة">↩</button><button id="snclr" title="امسحي الكل">🗑</button><button id="snx">✓</button></div>
+<div id="sn"><span id="snc"></span><button id="snsave" class="p">📁 احفظي كملف</button><button id="snro" title="رتّبي القصاصات">↕ ترتيب</button><button id="snundo" title="شيلي آخر قصاصة">↩</button><button id="snclr" title="امسحي الكل">🗑</button><button id="snx">✓</button></div>
+<div id="snr"><div class="npc">
+<h4>↕ ترتيب القصاصات</h4>
+<p style="color:var(--mu);font-size:13px;margin:0 0 8px">اسحبي ⠿ لفوق أو لتحت، أو استخدمي الأسهم. الترتيب هنا هو ترتيب الأسئلة في الملف.</p>
+<div id="snrl"></div>
+<div class="npa exa"><button id="snrx" class="p">✓ تم</button></div>
+</div></div>
 <div id="snm"><div class="npc">
 <h4>إزاي ترتّبي القصاصات؟</h4>
 <div class="npa exa"><button id="snm1" class="p">📄 كل قصاصة في صفحة لوحدها<br><small>أنسب لو القصاصات كبيرة. الجزء بيفضل نص قابل للتحديد</small></button><button id="snm2">🧱 رصّ القصاصات على صفحات A4<br><small>أكتر من قصاصة في الصفحة، وبتتحوّل لصور</small></button><button id="snm3">📝 ورقة امتحان<br><small>عنوان وخانة اسم وترقيم أسئلة ومساحة للإجابة</small></button><button id="snmc">إلغاء</button></div>
@@ -860,7 +882,7 @@ function upd(){
   $("th").style.display=has?"":"none";
   $("bsec").innerHTML="<b>🔒</b><small>حفظ آمن: "+(secure?"شغال":"متوقف")+"</small>";$("bauto").innerHTML="<b>💾</b><small>حفظ تلقائي: "+(auto?"شغال":"متوقف")+"</small>";
   $("cp").classList.toggle("on",tool==="crop"&&!prev&&has);
-  {const nv=snValid().length;$("sn").classList.toggle("on",tool==="snip"&&!prev&&has);$("snc").textContent="🧩 "+nv+" قصاصة";$("snsave").disabled=!nv;$("snundo").disabled=!snips.length;$("snclr").disabled=!snips.length;$("bsn").disabled=!has;$("bsn").style.background=tool==="snip"?"var(--ac)":"";$("bsn").style.color=tool==="snip"?"var(--ac2)":""}
+  {const nv=snValid().length;$("sn").classList.toggle("on",tool==="snip"&&!prev&&has);$("snc").textContent="🧩 "+nv+" قصاصة";$("snsave").disabled=!nv;$("snundo").disabled=!snips.length;$("snclr").disabled=!snips.length;$("snro").disabled=snValid().length<2;$("bsn").disabled=!has;$("bsn").style.background=tool==="snip"?"var(--ac)":"";$("bsn").style.color=tool==="snip"?"var(--ac2)":""}
   $("tools").style.display=has?"":"none";$("zm").style.display=has?"flex":"none";$("zv").textContent=Math.round(z*100)+"%";
   $("eo").classList.toggle("on",!!((tool==="cover"||tool==="txt")&&!prev&&!edOn&&sr>=0&&pc&&srP===pc&&pc.rects[sr]));
   $("tb").classList.toggle("on",tool==="txt"&&!prev&&has);document.documentElement.classList.toggle("tbon",tool==="txt"&&!prev&&!!has);$("tw").classList.toggle("a",unit==="word");$("tl").classList.toggle("a",unit==="line");
@@ -1431,6 +1453,51 @@ $("snm3").onclick=()=>{$("snm").classList.remove("on");exOpen()};
 $("sqno").onclick=()=>$("snq").classList.remove("on");
 $("sqok").onclick=()=>{const o=exRead();$("snq").classList.remove("on");snipExam(o)};
 $("snq").addEventListener("click",e=>{if(e.target===$("snq"))$("snq").classList.remove("on")});
+
+/* ترتيب القصاصات بالسحب */
+let snrU=[];
+function snrClose(){$("snr").classList.remove("on");snrU.forEach(u=>URL.revokeObjectURL(u));snrU=[];main();upd()}
+function snrMv(i,j){if(j<0||j>=snips.length||i===j)return;const[x]=snips.splice(i,1);snips.splice(j,0,x)}
+async function snrDraw(){
+  const ls=$("snrl");ls.innerHTML="";snrU.forEach(u=>URL.revokeObjectURL(u));snrU=[];
+  snips.forEach((s,i)=>{
+    const li=document.createElement("div");li.className="snri";li.dataset.i=i;
+    li.innerHTML='<span class="snrh" title="اسحبي للترتيب">⠿</span><b></b><img alt=""><small></small><span class="snra"><button data-a="up" title="لفوق">▲</button><button data-a="dn" title="لتحت">▼</button><button data-a="x" title="شيلي">✕</button></span>';
+    li.querySelector("b").textContent=i+1;li.querySelector("small").textContent="صفحة "+(pages.indexOf(s.p)+1);
+    ls.append(li);
+    flatGet({...s.p,crop:{...s.crop}}).then(h=>{const u=URL.createObjectURL(new Blob([h.b],{type:"image/jpeg"}));snrU.push(u);li.querySelector("img").src=u}).catch(()=>{});
+  });
+}
+$("snro").onclick=()=>{snips=snValid();if(snips.length<2)return;$("snr").classList.add("on");snrDraw()};
+$("snrx").onclick=snrClose;
+$("snr").addEventListener("click",e=>{if(e.target===$("snr"))snrClose()});
+$("snrl").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-a]");if(!b)return;
+  const i=+b.closest(".snri").dataset.i,a=b.dataset.a;
+  if(a==="up")snrMv(i,i-1);else if(a==="dn")snrMv(i,i+1);else snips.splice(i,1);
+  if(!snips.length){snrClose();return}
+  snrDraw();
+});
+$("snrl").addEventListener("pointerdown",e=>{
+  const h=e.target.closest(".snrh");if(!h)return;
+  e.preventDefault();
+  const li=h.closest(".snri"),ls=$("snrl"),from=+li.dataset.i,kids=[...ls.children],cen=kids.map(k=>{const r=k.getBoundingClientRect();return r.top+r.height/2}),y0=e.clientY;
+  li.classList.add("drag");h.setPointerCapture(e.pointerId);
+  let to=from;
+  const mark=()=>{kids.forEach(k=>k.classList.remove("dpb","dpa"));if(to!==from)kids[to].classList.add(to>from?"dpa":"dpb")};
+  const mv=ev=>{
+    const dy=ev.clientY-y0;li.style.transform="translateY("+dy+"px)";
+    const c=cen[from]+dy;let t=0;
+    kids.forEach((k,i)=>{if(i!==from&&cen[i]<c)t++});
+    to=t;mark();
+  };
+  const up=()=>{
+    h.removeEventListener("pointermove",mv);h.removeEventListener("pointerup",up);h.removeEventListener("pointercancel",up);
+    li.style.transform="";li.classList.remove("drag");mark();
+    snrMv(from,to);snrDraw();
+  };
+  h.addEventListener("pointermove",mv);h.addEventListener("pointerup",up);h.addEventListener("pointercancel",up);
+});
 const FLC=new Map();let FLB=0;
 async function flatGet(p){
   const S=p.cl?2:2.5,key=bgpk(p)+"|"+S+"|"+JSON.stringify([p.rects,p.ink,p.crop]);
