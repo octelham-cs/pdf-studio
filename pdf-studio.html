@@ -582,6 +582,11 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 <h4>حفظ التعديلات</h4>
 <div class="npa exa"><button id="svo" class="p">💾 على الملف الحالي<br><small id="svon"></small></button><button id="svn">📄 كملف جديد<br><small id="svnn"></small></button><button id="svc">إلغاء</button></div>
 <details id="stbox" class="stp"><summary id="stsum">🏷 ختم الصفحات (مقفول)</summary>
+<div class="str"><label class="exl"><input type="checkbox" id="stth"> ترويسة (Header) أعلى كل صفحة</label>
+<input type="text" id="sths" placeholder="اسم المادة">
+<input type="text" id="sthg" placeholder="الصف (مثال: الأول الإعدادي)">
+<input type="text" id="stht" placeholder="اسم المدرس">
+<label class="exl" style="margin:0"><input type="checkbox" id="sthsp"> ضيفي مساحة فوق الصفحة (من غير ما تغطي المحتوى)</label></div>
 <div class="str"><label class="exl"><input type="checkbox" id="stn"> ترقيم الصفحات</label>
 <div class="stc"><select id="stnf"><option value="n">1</option><option value="nn">1 / 10</option><option value="p">صفحة 1</option><option value="pn">صفحة 1 من 10</option></select>
 <select id="stnp"><option value="bc">أسفل الوسط</option><option value="br">أسفل اليمين</option><option value="bl">أسفل اليسار</option><option value="tc">أعلى الوسط</option><option value="tr">أعلى اليمين</option><option value="tl">أعلى اليسار</option></select></div>
@@ -1320,18 +1325,19 @@ const STK="ps_stamp";
 function stLoad(){try{return JSON.parse(localStorage.getItem(STK))||{}}catch(e){return{}}}
 function stReset(){
   const o=stLoad();
-  ["stn","stf","stw"].forEach(i=>$(i).checked=false);
+  ["stn","stf","stw","stth"].forEach(i=>$(i).checked=false);
+  $("sths").value=o.hs||"";$("sthg").value=o.hg||"";$("stht").value=o.ht||"";$("sthsp").checked=o.hp!==false;
   $("stft").value=o.ft||"";$("stwt").value=o.wt||"";$("stnf").value=o.nf||"n";$("stnp").value=o.np||"br";$("stn0").value=o.n0||1;$("stna").checked=!!o.na;$("stwo").value=o.wo||"15";
   $("stbox").open=false;stSum();
 }
 function stSum(){
-  const a=[];if($("stn").checked)a.push("ترقيم");if($("stf").checked)a.push("تذييل");if($("stw").checked)a.push("علامة مائية");
+  const a=[];if($("stn").checked)a.push("ترقيم");if($("stf").checked)a.push("تذييل");if($("stw").checked)a.push("علامة مائية");if($("stth").checked)a.unshift("ترويسة");
   $("stsum").textContent="🏷 ختم الصفحات"+(a.length?" — "+a.join(" + "):" (مقفول)");
 }
 function readStamp(){
-  const o={n:$("stn").checked,f:$("stf").checked&&$("stft").value.trim()!=="",w:$("stw").checked&&$("stwt").value.trim()!=="",ft:$("stft").value.trim(),wt:$("stwt").value.trim(),nf:$("stnf").value,np:$("stnp").value,n0:Math.max(1,parseInt($("stn0").value)||1),na:$("stna").checked,wo:$("stwo").value};
-  try{localStorage.setItem(STK,JSON.stringify({ft:o.ft,wt:o.wt,nf:o.nf,np:o.np,n0:o.n0,na:o.na,wo:o.wo}))}catch(e){}
-  return(o.n||o.f||o.w)?o:null;
+  const o={h:$("stth").checked&&($("sths").value+$("sthg").value+$("stht").value).trim()!=="",hs:$("sths").value.trim(),hg:$("sthg").value.trim(),ht:$("stht").value.trim(),hp:$("sthsp").checked,n:$("stn").checked,f:$("stf").checked&&$("stft").value.trim()!=="",w:$("stw").checked&&$("stwt").value.trim()!=="",ft:$("stft").value.trim(),wt:$("stwt").value.trim(),nf:$("stnf").value,np:$("stnp").value,n0:Math.max(1,parseInt($("stn0").value)||1),na:$("stna").checked,wo:$("stwo").value};
+  try{localStorage.setItem(STK,JSON.stringify({hs:o.hs,hg:o.hg,ht:o.ht,hp:o.hp,ft:o.ft,wt:o.wt,nf:o.nf,np:o.np,n0:o.n0,na:o.na,wo:o.wo}))}catch(e){}
+  return(o.n||o.f||o.w||o.h)?o:null;
 }
 async function stTxt(text,px,color,bold){
   const S=3,cv=document.createElement("canvas"),g=cv.getContext("2d"),fam=RTF(),f=(bold?"700 ":"400 ")+px*S+"px "+fam;
@@ -1342,12 +1348,36 @@ async function stTxt(text,px,color,bold){
   const b=await new Promise(r=>cv.toBlob(r,"image/png"));
   return{b:new Uint8Array(await b.arrayBuffer()),w:w/S,h:h/S};
 }
+async function stHead(parts,VW,hh,opaque){
+  const S=3,cv=document.createElement("canvas"),g=cv.getContext("2d"),fam=RTF();
+  cv.width=Math.round(VW*S);cv.height=Math.round(hh*S);
+  if(opaque){g.fillStyle="#fff";g.fillRect(0,0,cv.width,cv.height)}
+  g.font="700 "+15*S+"px "+fam;g.fillStyle="#1f2937";g.textBaseline="middle";g.direction="rtl";
+  const M=24*S,y=hh*S*.5,n=parts.length;
+  parts.forEach((t,i)=>{
+    const rtl=/[\u0590-\u08FF]/.test(t);g.direction=rtl?"rtl":"ltr";
+    if(n===1){g.textAlign="center";g.fillText(t,cv.width/2,y)}
+    else if(i===0){g.textAlign="right";g.fillText(t,cv.width-M,y)}
+    else if(i===n-1){g.textAlign="left";g.fillText(t,M,y)}
+    else{g.textAlign="center";g.fillText(t,cv.width/2,y)}
+  });
+  g.fillStyle="#9ca3af";g.fillRect(M,cv.height-S*1.5,cv.width-2*M,S);
+  const b=await new Promise(r=>cv.toBlob(r,"image/png"));
+  return{b:new Uint8Array(await b.arrayBuffer()),w:VW,h:hh};
+}
 async function applyStamp(out,o){
   const pgs=out.getPages(),N=pgs.length,cache=new Map();
   const toAr=s=>o.na?String(s).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]):String(s);
   const img=async(key,mk)=>{if(!cache.has(key)){const t=await mk();cache.set(key,{e:await out.embedPng(t.b),w:t.w,h:t.h})}return cache.get(key)};
+  const HH=34,hparts=o.h?[o.hs&&"المادة: "+o.hs,o.hg&&"الصف: "+o.hg,o.ht&&"المدرس: "+o.ht].filter(Boolean):[];
   for(let i=0;i<N;i++){
-    const pg=pgs[i],cb=pg.getCropBox?pg.getCropBox():pg.getMediaBox(),bx=cb.x,by=cb.y,W=cb.width,H=cb.height,a=((pg.getRotation().angle%360)+360)%360;
+    const pg=pgs[i],a0=((pg.getRotation().angle%360)+360)%360;
+    if(o.h&&o.hp){
+      const c0=pg.getCropBox?pg.getCropBox():pg.getMediaBox();let X=c0.x,Y=c0.y,Wd=c0.width,Ht=c0.height;
+      if(a0===0)Ht+=HH;else if(a0===90){X-=HH;Wd+=HH}else if(a0===180){Y-=HH;Ht+=HH}else Wd+=HH;
+      pg.setMediaBox(X,Y,Wd,Ht);pg.setCropBox(X,Y,Wd,Ht);
+    }
+    const cb=pg.getCropBox?pg.getCropBox():pg.getMediaBox(),bx=cb.x,by=cb.y,W=cb.width,H=cb.height,a=a0;
     const VW=a%180?H:W,VH=a%180?W:H;
     const place=async(im,vx,vy,th,op)=>{
       let x,y;
@@ -1355,6 +1385,10 @@ async function applyStamp(out,o){
       pg.drawImage(im.e,{x,y,width:im.w,height:im.h,rotate:PDFLib.degrees(th+a),opacity:op});
     };
     const M=24;
+    if(o.h){
+      const hi=await img("h|"+hparts.join("|")+"|"+Math.round(VW)+"|"+(o.hp?1:0),()=>stHead(hparts,VW,HH,!o.hp));
+      await place(hi,0,VH-HH,0,1);
+    }
     if(o.f){
       const im=await img("f|"+o.ft,()=>stTxt(o.ft,11,"#4b5563",false));
       const up=o.n&&o.np==="bc"?16:0;
