@@ -465,6 +465,13 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 .stp input[type=text],.stp select,.stp input[type=number]{padding:7px 9px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px}
 .stp input[type=text]{width:100%;margin-top:6px;box-sizing:border-box}
 #svd .npc{max-height:92vh;overflow:auto}
+#snq{display:none;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:14px}
+#snq.on{display:flex}
+#snq .npc{max-height:92vh;overflow:auto}
+.sqf{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+#snq input[type=text]{padding:9px 11px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;font-size:15px;width:100%;box-sizing:border-box}
+#snq .sqm{margin:2px 0 6px}
+#snq select{padding:8px 9px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px}
 </style>
 </head>
 <body>
@@ -545,7 +552,7 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 <div id="sn"><span id="snc"></span><button id="snsave" class="p">📁 احفظي كملف</button><button id="snundo" title="شيلي آخر قصاصة">↩</button><button id="snclr" title="امسحي الكل">🗑</button><button id="snx">✓</button></div>
 <div id="snm"><div class="npc">
 <h4>إزاي ترتّبي القصاصات؟</h4>
-<div class="npa exa"><button id="snm1" class="p">📄 كل قصاصة في صفحة لوحدها<br><small>أنسب لو القصاصات كبيرة. الجزء بيفضل نص قابل للتحديد</small></button><button id="snm2">🧱 رصّ القصاصات على صفحات A4<br><small>أكتر من قصاصة في الصفحة، وبتتحوّل لصور</small></button><button id="snmc">إلغاء</button></div>
+<div class="npa exa"><button id="snm1" class="p">📄 كل قصاصة في صفحة لوحدها<br><small>أنسب لو القصاصات كبيرة. الجزء بيفضل نص قابل للتحديد</small></button><button id="snm2">🧱 رصّ القصاصات على صفحات A4<br><small>أكتر من قصاصة في الصفحة، وبتتحوّل لصور</small></button><button id="snm3">📝 ورقة امتحان<br><small>عنوان وخانة اسم وترقيم أسئلة ومساحة للإجابة</small></button><button id="snmc">إلغاء</button></div>
 <label class="exl" style="margin-top:10px"><input type="checkbox" id="snrtl" checked> الترتيب من اليمين لليسار</label>
 </div></div>
 <div id="eo"><button id="eot">✍️ اكتبي بدله</button><button id="eob">🔍 تعديل دقيق</button></div>
@@ -565,6 +572,19 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 <small style="color:var(--mu)">الختم بيتضاف على الملف المحفوظ بس، ومش على الملف المفتوح. وبيتقفل تاني كل مرة.</small>
 </details>
 <p id="svnote" style="color:var(--mu);font-size:13px;margin:10px 0 0"></p>
+</div></div>
+<div id="snq"><div class="npc">
+<h4>📝 ورقة امتحان</h4>
+<div class="sqf"><input type="text" id="sqt" placeholder="عنوان الامتحان (مثال: امتحان حاسب آلي)"><input type="text" id="sqs" placeholder="سطر تاني: المادة / الفصل / الصف"><input type="text" id="sqd" placeholder="التاريخ (سيبيه فاضي لو مش عاوزاه)"></div>
+<label class="exl"><input type="checkbox" id="sqn"> خانة «الاسم» للطالب</label>
+<label class="exl"><input type="checkbox" id="sqg"> خانة «الدرجة»</label><input type="text" id="sqgt" class="sqm" placeholder="الدرجة الكلية (مثال: 50)">
+<label class="exl"><input type="checkbox" id="sqnum"> ترقيم الأسئلة تلقائي</label>
+<div class="stc"><select id="sqnf"><option value="dash">١- ٢- ٣-</option><option value="paren">١) ٢) ٣)</option><option value="s">س١: س٢:</option><option value="q">السؤال ١: السؤال ٢:</option></select>
+<select id="sqa"><option value="none">من غير مساحة إجابة</option><option value="lines">سطور للإجابة</option><option value="blank">مساحة فاضية للإجابة</option></select></div>
+<label class="exl"><input type="checkbox" id="sqar"> أرقام عربية ١٢٣</label>
+<label class="exl"><input type="checkbox" id="sqpg"> ترقيم الصفحات</label>
+<label class="exl"><input type="checkbox" id="sqrtl"> الترتيب من اليمين لليسار</label>
+<div class="npa exa"><button id="sqok" class="p">📝 اعملي الورقة</button><button id="sqno">رجوع</button></div>
 </div></div>
 <div id="tx"><div class="npc">
 <h4>النص البديل</h4>
@@ -1335,6 +1355,82 @@ async function applyStamp(out,o){
     }
   }
 }
+
+/* ورقة امتحان من القصاصات */
+const arD=s=>String(s).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
+const EXK="ps_exam";
+function exLoad(){try{return JSON.parse(localStorage.getItem(EXK))||{}}catch(e){return{}}}
+function exOpen(){
+  const o=exLoad();
+  $("sqt").value=o.t||"";$("sqs").value=o.s||"";
+  $("sqd").value=new Date().toLocaleDateString("ar-EG");
+  $("sqn").checked=o.n!==false;$("sqg").checked=!!o.g;$("sqgt").value=o.gt||"";
+  $("sqnum").checked=o.num!==false;$("sqnf").value=o.nf||"dash";$("sqa").value=o.a||"none";
+  $("sqar").checked=o.ar!==false;$("sqpg").checked=o.pg!==false;$("sqrtl").checked=o.rtl!==false;
+  $("snq").classList.add("on");
+}
+function exRead(){
+  const o={t:$("sqt").value.trim(),s:$("sqs").value.trim(),d:$("sqd").value.trim(),n:$("sqn").checked,g:$("sqg").checked,gt:$("sqgt").value.trim(),num:$("sqnum").checked,nf:$("sqnf").value,a:$("sqa").value,ar:$("sqar").checked,pg:$("sqpg").checked,rtl:$("sqrtl").checked};
+  try{localStorage.setItem(EXK,JSON.stringify({t:o.t,s:o.s,n:o.n,g:o.g,gt:o.gt,num:o.num,nf:o.nf,a:o.a,ar:o.ar,pg:o.pg,rtl:o.rtl}))}catch(e){}
+  return o;
+}
+async function snipExam(o){
+  const L=snValid().map(s=>({...s.p,crop:{...s.crop}}));
+  if(!L.length){msg("مفيش قصاصات لسه.");return}
+  busy("جاري تجهيز ورقة الامتحان…");
+  try{
+    for(const q of L)await ensureBg(q);
+    const out=await PDFLib.PDFDocument.create(),PW=595.28,PH=841.89,M=38,UW=PW-2*M,rtl=o.rtl,D=s=>o.ar?arD(s):String(s);
+    const GR=PDFLib.rgb(.45,.45,.45);
+    let pg=null,y=M;
+    const np=()=>{pg=out.addPage([PW,PH]);y=M};
+    const png=new Map();
+    const tx=async(text,px,bold,color)=>{const k=text+"|"+px+"|"+bold+"|"+color;if(!png.has(k)){const t=await stTxt(text,px,color||"#111827",bold);png.set(k,{e:await out.embedPng(t.b),w:t.w,h:t.h})}return png.get(k)};
+    const put=(t,x,yT)=>pg.drawImage(t.e,{x,y:PH-yT-t.h,width:t.w,height:t.h});
+    const sx=(x,w)=>rtl?PW-M-x-w:M+x;
+    const hl=(x0,x1,yT,th,col)=>pg.drawLine({start:{x:x0,y:PH-yT},end:{x:x1,y:PH-yT},thickness:th||.8,color:col||GR});
+    np();
+    if(o.t){const t=await tx(o.t,20,true);put(t,(PW-t.w)/2,y);y+=t.h+2}
+    if(o.s){const t=await tx(o.s,13,false,"#374151");put(t,(PW-t.w)/2,y);y+=t.h+6}
+    if(o.n||o.d){
+      let hh=0;const row=y+4;
+      if(o.n){const t=await tx("الاسم:",13,true);put(t,sx(0,t.w),row);hh=Math.max(hh,t.h);const a=sx(t.w+6,210),b=a+210;hl(Math.min(a,b),Math.max(a,b),row+t.h-4)}
+      if(o.d){const t=await tx("التاريخ: "+o.d,13,false);put(t,rtl?M:PW-M-t.w,row);hh=Math.max(hh,t.h)}
+      y=row+hh+6;
+    }
+    if(o.g){
+      const row=y,t1=await tx("الدرجة:",13,true);put(t1,sx(0,t1.w),row);
+      const bw=58,bh=22,bx=sx(t1.w+8,bw);pg.drawRectangle({x:bx,y:PH-row-bh+2,width:bw,height:bh,borderColor:GR,borderWidth:.8});
+      let end=t1.w+8+bw;
+      if(o.gt){const t2=await tx("من "+D(o.gt),13,false);put(t2,sx(end+8,t2.w),row);end+=8+t2.w}
+      y=row+bh+4;
+    }
+    if(o.t||o.s||o.n||o.d||o.g){hl(M,PW-M,y+2,1.2,PDFLib.rgb(.2,.2,.2));y+=16}
+    const lab=n=>o.nf==="paren"?D(n)+")":o.nf==="s"?"س"+D(n)+":":o.nf==="q"?"السؤال "+D(n)+":":D(n)+"-";
+    let labW=0;const labs=[];
+    if(o.num){for(let k=1;k<=L.length;k++){const t=await tx(lab(k),15,true);labs.push(t);labW=Math.max(labW,t.w)}labW+=10}
+    const extra=o.a==="lines"?3*24+6:o.a==="blank"?100:0,GAP=16,bottom=PH-M-(o.pg?16:0);
+    for(let k=0;k<L.length;k++){
+      const hit=await flatGet(L[k]);
+      const f=Math.min(1,(UW-labW)/hit.w,(bottom-M-20)/hit.h),w=hit.w*f,h=hit.h*f;
+      if(y>M+1&&y+h+extra>bottom)np();
+      const img=await out.embedJpg(hit.b);
+      pg.drawImage(img,{x:sx(labW,w),y:PH-y-h,width:w,height:h});
+      if(o.num)put(labs[k],sx(0,labs[k].w),y+1);
+      if(o.a==="lines")for(let i=0;i<3;i++)hl(M+labW,PW-M,y+h+22+24*i,.5,PDFLib.rgb(.7,.7,.7));
+      y+=h+extra+GAP;
+    }
+    if(o.pg)await applyStamp(out,{n:true,nf:"nn",np:"bc",n0:1,na:o.ar,f:false,w:false});
+    const bytes=await out.save(),name=(docs[0].name||"file.pdf").replace(/\.pdf$/i,"")+"-exam.pdf";
+    if(dl)await dl.save({filename:name,data:bytes});
+    else{const u=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"})),a=document.createElement("a");a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+    msg("تم الحفظ: "+name+" — "+L.length+" سؤال على "+out.getPageCount()+" صفحة.");
+  }catch(e){msg("حصل خطأ أثناء تجهيز الورقة: "+(e&&e.message||e))}finally{busy(false)}
+}
+$("snm3").onclick=()=>{$("snm").classList.remove("on");exOpen()};
+$("sqno").onclick=()=>$("snq").classList.remove("on");
+$("sqok").onclick=()=>{const o=exRead();$("snq").classList.remove("on");snipExam(o)};
+$("snq").addEventListener("click",e=>{if(e.target===$("snq"))$("snq").classList.remove("on")});
 const FLC=new Map();let FLB=0;
 async function flatGet(p){
   const S=p.cl?2:2.5,key=bgpk(p)+"|"+S+"|"+JSON.stringify([p.rects,p.ink,p.crop]);
@@ -1376,7 +1472,7 @@ async function snipSave(mode){
   }catch(e){msg("حصل خطأ أثناء الحفظ: "+(e&&e.message||e))}finally{busy(false)}
 }
 $("bsn").onclick=()=>{const on=tool==="snip"&&!prev;tool=on?"pan":"snip";prev=false;if(!on)msg("اسحبي مستطيل على الجزء اللي عاوزاه. كرري في أي صفحة، وبعدين دوسي «احفظي كملف».");main();upd()};
-$("snsave").onclick=()=>{const nv=snValid().length;if(nv<2){snipSave("each");return}$("snm").classList.add("on")};
+$("snsave").onclick=()=>{if(!snValid().length)return;$("snm").classList.add("on")};
 $("snm1").onclick=()=>{$("snm").classList.remove("on");snipSave("each")};
 $("snm2").onclick=()=>{$("snm").classList.remove("on");snipSave("pack")};
 $("snmc").onclick=()=>$("snm").classList.remove("on");
