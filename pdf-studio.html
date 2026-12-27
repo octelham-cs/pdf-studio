@@ -1757,7 +1757,10 @@ function planWm(doc){
       for(let j=bi.length-1;j>=0;j--){s=s.slice(0,bi[j].start)+s.slice(bi[j].end);changed=true}
     }
     if(changed){vec=true;pg.node.set(PDFLib.PDFName.of("Contents"),doc.context.register(doc.context.flateStream(s2b(s))))}
-    if(!/\bBT\b/.test(s)&&(s.match(/\bDo\b/g)||[]).length===1&&bigImages(doc,pg,s).length===1)raster.push(i);
+    if(!/\bBT\b/.test(s)){
+      const dos=[...s.matchAll(/\/([^\s\/\[\]()<>]+)\s+Do\b/g)];
+      if(dos.length&&dos.every(m=>{try{const r=pageRes(pg,m[1]);const o=r&&doc.context.lookup(r);const st=o&&o.dict&&o.dict.get(PDFLib.PDFName.of("Subtype"));return st&&String(st)==="/Image"}catch(e){return false}}))raster.push(i);
+    }
   });
   return{vec,raster};
 }
