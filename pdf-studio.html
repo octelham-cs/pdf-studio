@@ -1703,20 +1703,22 @@ function findWm(texts){
       const fills=(blk.match(/\s(?:f\*?|F|B\*?|b\*?)\s/g)||[]).length;
       if(/(?:^|\s)T[jJ](?=\s)/.test(blk)&&fills<10)continue;
       if(!fills&&!/\s(?:S|s|sh|Do)\s/.test(blk))continue;
-      const k=blk.length+":"+hashS(blk);if(seen.has(k))continue;seen.add(k);
-      const e=cnt.get(k)||{k,n:0,len:blk.length,wm:/\/Subtype\s*\/Watermark/.test(blk.slice(0,300))};
-      e.n++;cnt.set(k,e);
+      const wmf=/\/Subtype\s*\/Watermark/.test(blk.slice(0,300));
+      for(const k of [blk.length+":"+hashS(blk),"~"+hashS(blk.replace(/-?\d+(?:\.\d+)?/g,"#"))]){
+        if(seen.has(k))continue;seen.add(k);
+        const e=cnt.get(k)||{k,n:0,len:blk.length,wm:wmf};
+        e.n++;cnt.set(k,e);
+      }
     }
   });
-  const need=Math.max(2,Math.ceil(texts.length*.6));let best=null;
+  const need=Math.max(2,Math.ceil(texts.length*.6)),ks=[];
   for(const e of cnt.values()){
-    if(!(e.wm||(texts.length>=2&&e.n>=need)||(texts.length===1&&e.len>5000)))continue;
-    if(!best||(e.wm&&!best.wm)||(e.wm===best.wm&&e.len>best.len))best=e;
+    if(e.wm||(texts.length>=2&&e.n>=need)||(texts.length===1&&e.len>5000))ks.push(e.k);
   }
-  return best?best.k:null;
+  return ks.length?ks:null;
 }
 function stripWm(s,key){
-  const bl=topBlocks(s).filter(x=>{const b=s.slice(x[0],x[1]);return b.length+":"+hashS(b)===key});
+  const ks=new Set(key),bl=topBlocks(s).filter(x=>{const b=s.slice(x[0],x[1]);return ks.has(b.length+":"+hashS(b))||ks.has("~"+hashS(b.replace(/-?\d+(?:\.\d+)?/g,"#")))});
   if(!bl.length)return null;
   let out="",last=0;for(const x of bl){out+=s.slice(last,x[0]);last=x[1]}
   return out+s.slice(last);
@@ -1785,7 +1787,7 @@ async function removeWm(){
     if(!inf.vec&&!inf.raster.length){msg("ما لقيتش علامة مائية أقدر أحذفها تلقائياً في الملف ده.");return}
     commit(()=>mine.forEach(q=>{if(inf.vec)q.nw=true;if(inf.raster.includes(q.i))q.cl=true}));
     const nr=mine.filter(q=>q.cl).length;
-    msg((inf.vec?"تم حذف العلامة المائية. ":"")+(nr?"نضّفت خلفية "+nr+" صفحة صور (بتتحفظ كصور).":""));
+    msg((inf.vec?"تم حذف العلامة المائية من كل صفحات الملف ("+mine.length+"). ":"")+(nr?"نضّفت خلفية "+nr+" صفحة صور (بتتحفظ كصور). ":"")+"لو لسه باقية في صفحة، دوسي 💧 تاني لإرجاع الملف، أو غطّيها بمستطيل وطبّقيه على الكل.");
   }catch(e){msg("تعذر حذف العلامة المائية: "+(e&&e.message||e))}finally{busy(false)}
 }
 const libC=new Map();
