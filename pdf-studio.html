@@ -550,7 +550,7 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 </header>
 <main>
 <div id="th"></div>
-<div id="st"><div id="empty"><div class="eic">📄</div><h2>PDF Studio</h2><button class="big2" id="rb" style="display:none;border-color:var(--ac);color:var(--ac)">↩ كمّلي آخر شغل</button><button class="p big" id="eb">📂 افتحي ملف PDF</button><button class="big2" id="eb2">🖼 ابدئي من صور</button><button class="big2" id="rc" style="display:none">🗑 مسح الشغل المحفوظ</button><small>أو اسحبي الملف وسيبيه هنا</small><button class="big2" id="rtab" style="border-color:var(--ac);color:var(--ac)" onclick="location.hash='#tab';location.reload()">📱 الجهاز ده تابلت للكتابة</button></div></div>
+<div id="st"><div id="empty"><div class="eic">📄</div><h2>PDF Studio</h2><button class="big2" id="rb" style="display:none;border-color:var(--ac);color:var(--ac)">↩ كمّلي آخر شغل</button><button class="p big" id="eb">📂 افتحي ملف PDF</button><button class="big2" id="eb2">🖼 ابدئي من صور</button><button class="big2" id="rc" style="display:none">🗑 مسح الشغل المحفوظ</button><small>أو اسحبي الملف وسيبيه هنا</small><button class="big2" id="rtab" style="border-color:var(--ac);color:var(--ac)" onclick="try{localStorage.setItem('ps_dev','tab')}catch(e){}location.hash='#tab';location.reload()">📱 الجهاز ده تابلت للكتابة</button></div></div>
 </main>
 <div id="zm"><button id="zo1" title="تصغير">−</button><span id="zv">100%</span><button id="zo2" title="تكبير">+</button></div>
 <div id="pn">
@@ -5289,7 +5289,8 @@ function tabletBoard(T){
 
 
 const hashM=location.hash.match(/^#tab(?:=(\d{6})(?:\.(\d+))?)?$/);
-if(hashM)tablet(hashM[1],hashM[2]);else host();
+if(hashM&&!hashM[1]&&store.get("ps_dev")==="host"){history.replaceState(null,"",location.href.split("#")[0]);host()}
+else if(hashM)tablet(hashM[1],hashM[2]);else host();
 
 /* ---------- الكمبيوتر ---------- */
 function host(){
@@ -5646,6 +5647,7 @@ function host(){
 function tablet(urlCode,urlSecret){
   const VER="v4";
   document.documentElement.classList.add("tabmode");
+  if(urlCode)store.set("ps_dev","tab");
   if(urlCode){
     store.set("ps_t_code",urlCode);if(urlSecret)store.set("ps_t_secret",urlSecret);
     history.replaceState(null,"",location.href.split("#")[0]+"#tab");
@@ -5654,7 +5656,8 @@ function tablet(urlCode,urlSecret){
   root.innerHTML=`
   <div id="tjoin"><div class="npc"><h4>📱 وصّلي التابلت</h4><p id="tst"></p>
     <input id="tcode" inputmode="numeric" maxlength="6" placeholder="الرقم اللي عالكمبيوتر">
-    <div class="npa"><button class="p" id="tgo">اتصال</button></div><small id="tver"></small></div></div>
+    <div class="npa"><button class="p" id="tgo">اتصال</button></div>
+    <div class="npa"><button id="thost">🖥 افتحيه كمحرر عادي (مش تابلت)</button></div><small id="tver"></small></div></div>
   <div id="twork">
     <div id="tbar" class="bbar">
       <div class="bt">
@@ -5679,7 +5682,7 @@ function tablet(urlCode,urlSecret){
         </div></div>
         <div class="bp" data-p="tl"><div class="bgrid">
           <h5 class="bgh">للحصة</h5><button data-t="f"><b>🔦</b><small>تركيز</small></button><button id="tspoff"><b>🌕</b><small>إلغاء التركيز</small></button><button id="ttm"><b>⏱</b><small>مؤقت</small></button><button data-t="x"><b>🔲</b><small>قص للسبورة</small></button><button id="tpres"><b>🎬</b><small>وضع التقديم</small></button><button id="twb"><b>🎓</b><small>سبورة</small></button>
-          <h5 class="bgh">الجهاز</h5><button id="tpalm"><b>🛡</b><small>حماية الكف</small></button><button id="tside"><b>⇆</b><small>مكان الشريط الجانبي</small></button><button id="tfs"><b>⛶</b><small>شاشة كاملة</small></button><button id="thide"><b>⌃</b><small>إخفاء الشريط</small></button>
+          <h5 class="bgh">الجهاز</h5><button id="tpalm"><b>🛡</b><small>حماية الكف</small></button><button id="thost2"><b>🖥</b><small>محرر عادي</small></button><button id="tside"><b>⇆</b><small>مكان الشريط الجانبي</small></button><button id="tfs"><b>⛶</b><small>شاشة كاملة</small></button><button id="thide"><b>⌃</b><small>إخفاء الشريط</small></button>
         </div><label class="bsl"><span>حجم دايرة التركيز</span><input type="range" id="tsf" min="3" max="45"><i class="bsv" id="tsfv"></i></label></div>
       </div>
     </div>
@@ -6011,6 +6014,8 @@ function tablet(urlCode,urlSecret){
     c.on("data",m=>{if(conn===c){$("tdot").classList.remove("off");on(m)}});
     c.on("close",()=>{if(conn===c){conn=null;again()}});
   }
+  const toHost=()=>{store.set("ps_dev","host");location.href=location.href.split("#")[0]};
+  $("thost").onclick=toHost;$("thost2").onclick=toHost;
   $("tgo").onclick=()=>{
     const v=arN($("tcode").value).trim();
     if(!/^\d{6}$/.test(v)){$("tst").textContent="الرقم 6 أرقام.";return}
