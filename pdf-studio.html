@@ -1440,22 +1440,21 @@ function stTab(t){
 async function stPv(){
   const k=++stTk,cv=$("stpc"),o=stCfg();
   try{
-    const W0=220,p=pages[cur];let w=595.28,h=841.89,jb=null;
+    const W0=250,p=pages[cur];let w=595.28,h=841.89,jb=null;
     if(p){
-      const c2=document.createElement("canvas"),vp=await paint(p,c2,.6);w=vp.width/.6;h=vp.height/.6;
-      jb=await new Promise(r=>c2.toBlob(r,"image/jpeg",.8));
+      const f=await flatRender(p,.6);w=f.w;h=f.h;jb=f.b;
     }
     const d=await PDFLib.PDFDocument.create(),pg=d.addPage([w,h]);
-    if(jb){const im=await d.embedJpg(new Uint8Array(await jb.arrayBuffer()));pg.drawImage(im,{x:0,y:0,width:w,height:h})}
+    if(jb){const im=await d.embedJpg(jb);pg.drawImage(im,{x:0,y:0,width:w,height:h})}
     if(stAct(o))await applyStamp(d,o);
     const bytes=await d.save(),doc=await pdfjsLib.getDocument({data:bytes}).promise,pj=await doc.getPage(1),v0=pj.getViewport({scale:1});
     if(k!==stTk)return;
-    const sc=Math.min(W0/v0.width,300/v0.height)*2,vp=pj.getViewport({scale:sc}),c3=document.createElement("canvas");
+    const sc=Math.min(W0/v0.width,340/v0.height)*2,vp=pj.getViewport({scale:sc}),c3=document.createElement("canvas");
     c3.width=Math.floor(vp.width);c3.height=Math.floor(vp.height);
     await pj.render({canvasContext:c3.getContext("2d"),viewport:vp}).promise;
     if(k!==stTk)return;
     cv.width=c3.width;cv.height=c3.height;cv.style.width=c3.width/2+"px";cv.getContext("2d").drawImage(c3,0,0);
-  }catch(e){}
+  }catch(e){window.__pvErr=e&&e.stack||String(e)}
 }
 function stRefresh(){stUi();clearTimeout(stTm);stTm=setTimeout(stPv,250)}
 function stInit(){
