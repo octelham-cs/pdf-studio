@@ -502,6 +502,33 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 .mgt small{color:var(--mu);font-size:11px;direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mgr button{border:0;border-radius:10px;padding:6px 9px;background:var(--sh);color:var(--tx)}
 .mgr button:disabled{opacity:.3}
+#stp2{display:none;position:fixed;inset:0;z-index:41;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:10px}
+#stp2.on{display:flex}
+#stp2 .npc{max-height:94vh;overflow:auto;text-align:right;width:min(760px,100%)}
+.stnote{color:var(--mu);font-size:13px;margin:0 0 8px;min-height:0}.stnote:empty{display:none}
+.stbody{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.stpv{flex:0 0 auto;margin:0 auto;text-align:center}
+.stpv canvas{display:block;border:1px solid var(--bd);border-radius:6px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.2);max-width:100%}
+.stpv small{display:block;color:var(--mu);margin-top:4px;font-size:12px}
+.stct{flex:1 1 280px;min-width:250px}
+#stt{display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid var(--bd)}
+#stt button{flex:1;border:0;background:transparent;color:var(--mu);padding:8px 4px;font:inherit;font-size:14px;border-bottom:3px solid transparent;position:relative}
+#stt button.on{color:var(--tx);font-weight:700;border-bottom-color:var(--ac)}
+#stt button.dot::after{content:"";position:absolute;top:6px;left:6px;width:8px;height:8px;border-radius:50%;background:#16a34a}
+.stpn{display:none;flex-direction:column;gap:8px}.stpn.on{display:flex}
+.stpn input[type=text],.stpn select,.stpn input[type=number]{padding:8px 10px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px;box-sizing:border-box}
+.stpn input[type=text]{width:100%}
+.stsw{display:flex;align-items:center;gap:10px;background:var(--sh);padding:10px 12px;border-radius:12px;font-weight:600;cursor:pointer}
+.stsw input{width:20px;height:20px}
+.stl{font-size:13px;color:var(--mu);margin-top:2px}
+.sg{display:flex;gap:6px;flex-wrap:wrap}
+.sg button,.stf2 button{flex:1;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:10px;padding:8px 6px;font:inherit;font-size:14px}
+.sg button.a{background:var(--ac);color:var(--ac2);border-color:var(--ac)}
+.stf2{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
+.stf2 input[type=range]{flex:1;max-width:60%}
+#stsm{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;border:1px solid var(--bd);border-radius:12px;font-size:14px}
+#stsmt{flex:1}
+#stsm button{border:0;border-radius:10px;padding:6px 12px;background:var(--sh);color:var(--tx)}
 </style>
 </head>
 <body>
@@ -522,6 +549,7 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 <section><h4>الصفحات</h4><div class="mg">
 <button id="la"><b>➕</b><small>إضافة / دمج</small></button>
 <button id="bmg"><b>📚</b><small>دمج ملفات</small></button>
+<button id="bst"><b>🏷</b><small>ختم الصفحات</small></button>
 <button id="bb"><b>⬜</b><small>صفحة جديدة</small></button>
 <button id="bi"><b>🖼</b><small>من صور</small></button>
 <button id="bmu"><b>⬆</b><small>نقل لفوق</small></button>
@@ -581,6 +609,47 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 </div></div>
 <div id="cp"><button id="cpb">✓ إنهاء القص</button></div>
 <div id="sn"><span id="snc"></span><label id="snalb"><input type="checkbox" id="snal" checked> 📐 محاذاة تلقائية</label><button id="snfit" title="خلّي كل القصاصات بنفس عرض وبداية القصاصة الأولى">📐 وحّدي الكل</button><button id="snsave" class="p">📁 احفظي كملف</button><button id="snro" title="رتّبي القصاصات">↕ ترتيب</button><button id="snundo" title="شيلي آخر قصاصة">↩</button><button id="snclr" title="امسحي الكل">🗑</button><button id="snx">✓</button></div>
+<div id="stp2"><div class="npc">
+<h4>🏷 ختم الصفحات</h4>
+<p id="stnote" class="stnote"></p>
+<div class="stbody">
+<div class="stpv"><canvas id="stpc" width="10" height="10"></canvas><small>معاينة الصفحة الحالية</small></div>
+<div class="stct">
+<div id="stt"><button data-t="h" class="on">ترويسة</button><button data-t="n">ترقيم</button><button data-t="f">تذييل</button><button data-t="w">علامة مائية</button></div>
+<div class="stpn" data-p="h">
+<label class="stsw"><input type="checkbox" id="sthon"><span>تفعيل الترويسة (أعلى كل صفحة)</span></label>
+<input type="text" id="sths" placeholder="اسم المادة">
+<input type="text" id="sthg" placeholder="الصف (مثال: الأول الإعدادي)">
+<input type="text" id="stht" placeholder="اسم المدرس">
+<label class="exl"><input type="checkbox" id="sthsp"> ضيفي مساحة فوق الصفحة (من غير ما تغطي المحتوى)</label>
+</div>
+<div class="stpn" data-p="n">
+<label class="stsw"><input type="checkbox" id="stnon"><span>تفعيل ترقيم الصفحات</span></label>
+<div class="stf2"><span>الشكل</span><select id="stnf"><option value="n">1</option><option value="nn">1 / 10</option><option value="p">صفحة 1</option><option value="pn">صفحة 1 من 10</option></select></div>
+<div class="stf2"><span>المكان</span><select id="stnp"><option value="bc">أسفل الوسط</option><option value="br">أسفل اليمين</option><option value="bl">أسفل اليسار</option><option value="tc">أعلى الوسط</option><option value="tr">أعلى اليمين</option><option value="tl">أعلى اليسار</option></select></div>
+<div class="stf2"><span>يبدأ من</span><input type="number" id="stn0" min="1" value="1"></div>
+<label class="exl"><input type="checkbox" id="stna"> أرقام عربية ١٢٣</label>
+</div>
+<div class="stpn" data-p="f">
+<label class="stsw"><input type="checkbox" id="stfon"><span>تفعيل التذييل (أسفل كل صفحة)</span></label>
+<input type="text" id="stft" placeholder="مثال: أ. إلهام — حاسب آلي">
+</div>
+<div class="stpn" data-p="w">
+<label class="stsw"><input type="checkbox" id="stwon"><span>تفعيل العلامة المائية</span></label>
+<div class="stl">النوع</div>
+<div class="sg" id="stwtp"><button data-wt="t">✍️ نص</button><button data-wt="i">🖼 صورة (لوجو)</button></div>
+<div id="stwtx"><input type="text" id="stwt" placeholder="اكتبي النص (مثال: نسخة إلهام / سري)">
+<div class="stf2"><span>اللون</span><select id="stwc"><option value="g">رمادي</option><option value="r">أحمر</option><option value="b">أزرق</option><option value="k">أسود</option></select></div></div>
+<div id="stwim"><div class="stf2"><button type="button" id="stwib">🖼 اختاري صورة</button><span id="stwin"></span><button type="button" id="stwix">✕</button></div>
+<input type="file" id="stwif" accept="image/*" class="fi"></div>
+<div class="stl">الشكل</div>
+<div class="sg" id="stwmm"><button data-m="d">↗ مائلة</button><button data-m="c">▬ أفقية</button><button data-m="t">▦ مكررة</button><button data-m="r">◢ ركن</button></div>
+<div class="stf2"><span>الحجم</span><select id="stwsz"><option value="20">صغير</option><option value="35">متوسط</option><option value="60">كبير</option></select></div>
+<div class="stf2"><span>الوضوح <b id="stwov"></b></span><input type="range" id="stwo" min="5" max="60" step="5" value="20"></div>
+</div>
+</div></div>
+<div class="npa exa"><button id="stok" class="p">✓ تم</button><button id="stoff">إيقاف الكل</button></div>
+</div></div>
 <div id="mgd"><div class="npc">
 <h4>📚 دمج ملفات في ملف واحد</h4>
 <input type="file" id="mgf" accept="application/pdf,.pdf" multiple class="fi">
@@ -608,28 +677,7 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 <div id="svd"><div class="npc">
 <h4>حفظ التعديلات</h4>
 <div class="npa exa"><button id="svo" class="p">💾 على الملف الحالي<br><small id="svon"></small></button><button id="svn">📄 كملف جديد<br><small id="svnn"></small></button><button id="svc">إلغاء</button></div>
-<details id="stbox" class="stp"><summary id="stsum">🏷 ختم الصفحات (مقفول)</summary>
-<div class="str"><label class="exl"><input type="checkbox" id="stth"> ترويسة (Header) أعلى كل صفحة</label>
-<input type="text" id="sths" placeholder="اسم المادة">
-<input type="text" id="sthg" placeholder="الصف (مثال: الأول الإعدادي)">
-<input type="text" id="stht" placeholder="اسم المدرس">
-<label class="exl" style="margin:0"><input type="checkbox" id="sthsp"> ضيفي مساحة فوق الصفحة (من غير ما تغطي المحتوى)</label></div>
-<div class="str"><label class="exl"><input type="checkbox" id="stn"> ترقيم الصفحات</label>
-<div class="stc"><select id="stnf"><option value="n">1</option><option value="nn">1 / 10</option><option value="p">صفحة 1</option><option value="pn">صفحة 1 من 10</option></select>
-<select id="stnp"><option value="bc">أسفل الوسط</option><option value="br">أسفل اليمين</option><option value="bl">أسفل اليسار</option><option value="tc">أعلى الوسط</option><option value="tr">أعلى اليمين</option><option value="tl">أعلى اليسار</option></select></div>
-<div class="stc"><label class="exl" style="margin:0"><input type="checkbox" id="stna"> أرقام عربية ١٢٣</label><label class="exl" style="margin:0">يبدأ من <input type="number" id="stn0" min="1" value="1" style="width:60px"></label></div></div>
-<div class="str"><label class="exl"><input type="checkbox" id="stf"> تذييل (أسفل كل صفحة)</label>
-<input type="text" id="stft" placeholder="مثال: أ. إلهام — حاسب آلي"></div>
-<div class="str"><label class="exl"><input type="checkbox" id="stw"> علامة مائية</label>
-<input type="text" id="stwt" placeholder="مثال: سري / نسخة الطالب">
-<div class="stc"><button type="button" id="stwib">🖼 أو اختاري صورة (لوجو/توقيع)</button><span id="stwin" style="font-size:13px"></span><button type="button" id="stwix">✕</button></div>
-<input type="file" id="stwif" accept="image/*" class="fi">
-<div class="stc"><small>الشكل</small><select id="stwm"><option value="d">مائلة</option><option value="c">أفقية في النص</option><option value="t">مكررة على الصفحة</option><option value="r">ركن أسفل يمين</option></select>
-<small>حجم الصورة</small><select id="stwsz"><option value="20">صغير</option><option value="35">متوسط</option><option value="60">كبير</option></select></div>
-<small style="color:var(--mu)">لو اخترتي صورة هتتستخدم بدل النص.</small>
-<div class="stc"><small>الوضوح</small><select id="stwo"><option value="10">خفيفة جدًا</option><option value="15">خفيفة</option><option value="25">متوسطة</option><option value="40">واضحة</option></select></div></div>
-<small style="color:var(--mu)">الختم بيتضاف على الملف المحفوظ بس، ومش على الملف المفتوح. وبيتقفل تاني كل مرة.</small>
-</details>
+<div id="stsm"><span id="stsmt"></span><button id="stsme">تعديل</button><button id="stsmx">إيقاف</button></div>
 <p id="svnote" style="color:var(--mu);font-size:13px;margin:10px 0 0"></p>
 </div></div>
 <div id="snq"><div class="npc">
@@ -1355,27 +1403,97 @@ function shapeP(kind,a,b,asp){
 /* ختم الصفحات (اختياري): ترقيم / تذييل / علامة مائية */
 const STK="ps_stamp";
 function stLoad(){try{return JSON.parse(localStorage.getItem(STK))||{}}catch(e){return{}}}
-let stImg=null;
-const STI="ps_stamp_img";
-function stImgUi(){$("stwin").textContent=stImg?"✓ صورة محددة":"من غير صورة";$("stwix").style.display=stImg?"":"none"}
-function stReset(){
+let stImg=null,stWt="t",stM="d",stTk=0,stTm=0;
+const STI="ps_stamp_img",stNm={h:"ترويسة",n:"ترقيم",f:"تذييل",w:"علامة مائية"},stOn={h:"sthon",n:"stnon",f:"stfon",w:"stwon"},stCol={g:"#6b7280",r:"#dc2626",b:"#2563eb",k:"#111827"};
+function stCfg(){
+  const g=i=>$(i).value.trim();
+  const o={h:$("sthon").checked&&(g("sths")+g("sthg")+g("stht"))!=="",hs:g("sths"),hg:g("sthg"),ht:g("stht"),hp:$("sthsp").checked,
+    n:$("stnon").checked,nf:$("stnf").value,np:$("stnp").value,n0:Math.max(1,parseInt($("stn0").value)||1),na:$("stna").checked,
+    f:$("stfon").checked&&g("stft")!=="",ft:g("stft"),
+    w:false,wm:stM,wsz:$("stwsz").value,wo:+$("stwo").value||15,wc:$("stwc").value,wt:g("stwt"),wi:stWt==="i"?stImg:null};
+  o.w=$("stwon").checked&&(stWt==="i"?!!stImg:o.wt!=="");
+  return o;
+}
+const stAct=o=>!!(o&&(o.h||o.n||o.f||o.w));
+function readStamp(){const o=stCfg();return stAct(o)?o:null}
+function stSumTxt(){
+  const o=stCfg(),a=["h","n","f","w"].filter(k=>o[k]).map(k=>stNm[k]);
+  return a.length?"🏷 ختم الصفحات مفعّل: "+a.join(" + "):"🏷 ختم الصفحات: مش مفعّل";
+}
+function stUi(){
+  const o=stCfg();
+  document.querySelectorAll("#stt button").forEach(b=>b.classList.toggle("dot",!!o[b.dataset.t]));
+  $("stwov").textContent=o.wo+"%";
+  document.querySelectorAll("#stwtp button").forEach(b=>b.classList.toggle("a",b.dataset.wt===stWt));
+  document.querySelectorAll("#stwmm button").forEach(b=>b.classList.toggle("a",b.dataset.m===stM));
+  $("stwtx").style.display=stWt==="t"?"":"none";$("stwim").style.display=stWt==="i"?"":"none";
+  $("stwin").textContent=stImg?"✓ صورة محددة":"لسه ما اخترتيش صورة";$("stwix").style.display=stImg?"":"none";
+  $("stsmt").textContent=stSumTxt();$("stsmx").style.display=stAct(o)?"":"none";
+  $("stnote").textContent=stAct(o)?"":"فعّلي أي جزء وهتشوفي شكله في المعاينة. أي تعديل في جزء بيفعّله لوحده.";
+  try{localStorage.setItem(STK,JSON.stringify({hs:o.hs,hg:o.hg,ht:o.ht,hp:o.hp,nf:o.nf,np:o.np,n0:o.n0,na:o.na,ft:o.ft,wt:o.wt,wm:o.wm,wsz:o.wsz,wo:o.wo,wc:o.wc,wtp:stWt}))}catch(e){}
+}
+function stTab(t){
+  document.querySelectorAll("#stt button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  document.querySelectorAll("#stp2 .stpn").forEach(p=>p.classList.toggle("on",p.dataset.p===t));
+}
+async function stPv(){
+  const k=++stTk,cv=$("stpc"),o=stCfg();
+  try{
+    const W0=220,p=pages[cur];let w=595.28,h=841.89,jb=null;
+    if(p){
+      const c2=document.createElement("canvas"),vp=await paint(p,c2,.6);w=vp.width/.6;h=vp.height/.6;
+      jb=await new Promise(r=>c2.toBlob(r,"image/jpeg",.8));
+    }
+    const d=await PDFLib.PDFDocument.create(),pg=d.addPage([w,h]);
+    if(jb){const im=await d.embedJpg(new Uint8Array(await jb.arrayBuffer()));pg.drawImage(im,{x:0,y:0,width:w,height:h})}
+    if(stAct(o))await applyStamp(d,o);
+    const bytes=await d.save(),doc=await pdfjsLib.getDocument({data:bytes}).promise,pj=await doc.getPage(1),v0=pj.getViewport({scale:1});
+    if(k!==stTk)return;
+    const sc=Math.min(W0/v0.width,300/v0.height)*2,vp=pj.getViewport({scale:sc}),c3=document.createElement("canvas");
+    c3.width=Math.floor(vp.width);c3.height=Math.floor(vp.height);
+    await pj.render({canvasContext:c3.getContext("2d"),viewport:vp}).promise;
+    if(k!==stTk)return;
+    cv.width=c3.width;cv.height=c3.height;cv.style.width=c3.width/2+"px";cv.getContext("2d").drawImage(c3,0,0);
+  }catch(e){}
+}
+function stRefresh(){stUi();clearTimeout(stTm);stTm=setTimeout(stPv,250)}
+function stInit(){
   const o=stLoad();
   try{stImg=localStorage.getItem(STI)||null}catch(e){stImg=null}
-  $("stwm").value=o.wm||"d";$("stwsz").value=o.wsz||"35";stImgUi();
-  ["stn","stf","stw","stth"].forEach(i=>$(i).checked=false);
+  stM=o.wm||"d";stWt=o.wtp==="i"?"i":"t";
   $("sths").value=o.hs||"";$("sthg").value=o.hg||"";$("stht").value=o.ht||"";$("sthsp").checked=o.hp!==false;
-  $("stft").value=o.ft||"";$("stwt").value=o.wt||"";$("stnf").value=o.nf||"n";$("stnp").value=o.np||"br";$("stn0").value=o.n0||1;$("stna").checked=!!o.na;$("stwo").value=o.wo||"15";
-  $("stbox").open=false;stSum();
+  $("stnf").value=o.nf||"n";$("stnp").value=o.np||"bc";$("stn0").value=o.n0||1;$("stna").checked=!!o.na;
+  $("stft").value=o.ft||"";$("stwt").value=o.wt||"";$("stwsz").value=o.wsz||"35";$("stwo").value=o.wo||20;$("stwc").value=o.wc||"g";
+  stTab("w");stUi();
 }
-function stSum(){
-  const a=[];if($("stn").checked)a.push("ترقيم");if($("stf").checked)a.push("تذييل");if($("stw").checked)a.push("علامة مائية");if($("stth").checked)a.unshift("ترويسة");
-  $("stsum").textContent="🏷 ختم الصفحات"+(a.length?" — "+a.join(" + "):" (مقفول)");
+function stOpen(){stTab(document.querySelector("#stt button.on")?.dataset.t||"h");$("stp2").classList.add("on");stRefresh()}
+function stClose(){$("stp2").classList.remove("on");stUi()}
+function stAuto(e){
+  const t=e.target,pn=t.closest&&t.closest(".stpn");
+  if(pn&&!t.closest(".stsw")&&!(t.type==="text"&&!t.value.trim()))$(stOn[pn.dataset.p]).checked=true;
+  stRefresh();
 }
-function readStamp(){
-  const o={h:$("stth").checked&&($("sths").value+$("sthg").value+$("stht").value).trim()!=="",hs:$("sths").value.trim(),hg:$("sthg").value.trim(),ht:$("stht").value.trim(),hp:$("sthsp").checked,n:$("stn").checked,f:$("stf").checked&&$("stft").value.trim()!=="",w:$("stw").checked&&($("stwt").value.trim()!==""||!!stImg),wm:$("stwm").value,wsz:$("stwsz").value,wi:stImg,ft:$("stft").value.trim(),wt:$("stwt").value.trim(),nf:$("stnf").value,np:$("stnp").value,n0:Math.max(1,parseInt($("stn0").value)||1),na:$("stna").checked,wo:$("stwo").value};
-  try{localStorage.setItem(STK,JSON.stringify({wm:o.wm,wsz:o.wsz,hs:o.hs,hg:o.hg,ht:o.ht,hp:o.hp,ft:o.ft,wt:o.wt,nf:o.nf,np:o.np,n0:o.n0,na:o.na,wo:o.wo}))}catch(e){}
-  return(o.n||o.f||o.w||o.h)?o:null;
-}
+document.querySelectorAll("#stt button").forEach(b=>b.onclick=()=>stTab(b.dataset.t));
+$("stp2").addEventListener("input",stAuto);$("stp2").addEventListener("change",stAuto);
+document.querySelectorAll("#stwtp button").forEach(b=>b.onclick=()=>{stWt=b.dataset.wt;$("stwon").checked=true;stRefresh()});
+document.querySelectorAll("#stwmm button").forEach(b=>b.onclick=()=>{stM=b.dataset.m;$("stwon").checked=true;stRefresh()});
+$("stwib").onclick=()=>$("stwif").click();
+$("stwix").onclick=()=>{stImg=null;try{localStorage.removeItem(STI)}catch(e){}stRefresh()};
+$("stwif").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{
+    const bm=await createImageBitmap(f),k=Math.min(1,900/Math.max(bm.width,bm.height)),cv=document.createElement("canvas");
+    cv.width=Math.max(1,Math.round(bm.width*k));cv.height=Math.max(1,Math.round(bm.height*k));cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);
+    stImg=cv.toDataURL("image/png");try{localStorage.setItem(STI,stImg)}catch(x){}
+    stWt="i";$("stwon").checked=true;stRefresh();
+  }catch(x){msg("تعذر قراءة الصورة.")}
+};
+const stOff=()=>{["sthon","stnon","stfon","stwon"].forEach(i=>$(i).checked=false);stRefresh()};
+$("stoff").onclick=stOff;$("stsmx").onclick=stOff;
+$("stok").onclick=()=>{stClose();const o=stCfg();if(stAct(o))msg("الختم مفعّل — هيتضاف على الملف لما تحفظي.")};
+$("bst").onclick=stOpen;$("stsme").onclick=stOpen;
+$("stp2").addEventListener("click",e=>{if(e.target===$("stp2"))stClose()});
+
 async function stTxt(text,px,color,bold){
   const S=3,cv=document.createElement("canvas"),g=cv.getContext("2d"),fam=RTF(),f=(bold?"700 ":"400 ")+px*S+"px "+fam;
   g.font=f;const w=Math.ceil(g.measureText(text).width)+8*S,h=Math.ceil(px*S*1.5);
@@ -1439,21 +1557,19 @@ async function applyStamp(out,o){
       await place(im,vx,vy,0,1);
     }
     if(o.w){
-      const op=(+o.wo||15)/100,th0=o.wm==="d"?45:0;
-      let base=null;
+      const op=(+o.wo||20)/100,th0=o.wm==="d"?45:0,szk=String(o.wsz||35),wc=stCol[o.wc]||stCol.g;
+      const TB=o.wi?{d:{20:.2,35:.35,60:.6},c:{20:.2,35:.35,60:.6},t:{20:.2,35:.28,60:.4},r:{20:.14,35:.2,60:.3}}:{d:{20:.55,35:.8,60:1.05},c:{20:.4,35:.65,60:.9},t:{20:.22,35:.3,60:.4},r:{20:.15,35:.22,60:.3}};
+      const fr=(TB[o.wm]||TB.d)[szk]||.35;
+      let im;
       if(o.wi){
         const ck="wi|"+o.wi.length;
         if(!cache.has(ck)){const png=await fetch(o.wi).then(r=>r.arrayBuffer());const e=await out.embedPng(new Uint8Array(png));cache.set(ck,{e,w:e.width,h:e.height})}
-        base=cache.get(ck);
-      }
-      const fr=o.wm==="t"?.28:o.wm==="r"?.2:(+o.wsz||35)/100;
-      let im;
-      if(base){const k=fr*VW/base.w;im={e:base.e,w:base.w*k,h:base.h*k}}
-      else{
-        const k100=await img("w100|"+o.wt,()=>stTxt(o.wt,100,"#6b7280",true));
-        const sc=o.wm==="d"?Math.min(1.05*VW/k100.w,VH*.22/k100.h*1.0,3):Math.min((o.wm==="t"?.3:o.wm==="r"?.22:.8)*VW/k100.w,3);
-        const key="w|"+o.wt+"|"+Math.round(VW)+"|"+o.wm;im=cache.get(key);
-        if(!im){const t=await stTxt(o.wt,Math.max(12,100*sc),"#6b7280",true);im={e:await out.embedPng(t.b),w:t.w,h:t.h};cache.set(key,im)}
+        const base=cache.get(ck),k=fr*VW/base.w;im={e:base.e,w:base.w*k,h:base.h*k};
+      }else{
+        const k100=await img("w100|"+o.wt+"|"+wc,()=>stTxt(o.wt,100,wc,true));
+        const sc=Math.min(fr*VW/k100.w,o.wm==="d"?VH*.22/k100.h:3,3);
+        const key="w|"+o.wt+"|"+wc+"|"+Math.round(VW)+"|"+o.wm+"|"+szk;im=cache.get(key);
+        if(!im){const t=await stTxt(o.wt,Math.max(12,100*sc),wc,true);im={e:await out.embedPng(t.b),w:t.w,h:t.h};cache.set(key,im)}
       }
       const spots=o.wm==="t"?[0,1,2].flatMap(c=>[0,1,2,3].map(r=>[VW*(c+.5)/3,VH*(r+.5)/4,-30])):o.wm==="r"?[[VW-24-im.w/2,24+im.h/2,0]]:[[VW/2,VH/2,th0]];
       for(const[cx,cy,th]of spots){
@@ -1667,6 +1783,7 @@ $("mgf").onchange=e=>{for(const f of e.target.files)mgL.push({f,title:mgName(f.n
 $("mgx").onclick=()=>$("mgd").classList.remove("on");
 $("mggo").onclick=mgGo;
 $("mgd").addEventListener("click",e=>{if(e.target===$("mgd"))$("mgd").classList.remove("on")});
+stInit();
 const FLC=new Map();let FLB=0;
 async function flatGet(p){
   const S=p.cl?2:2.5,key=bgpk(p)+"|"+S+"|"+JSON.stringify([p.rects,p.ink,p.crop]);
@@ -2068,23 +2185,12 @@ function openSv(){
   const n=(docs[0].name||"file.pdf").replace(/(\.pdf)?$/i,".pdf"),nn=n.replace(/\.pdf$/i,"")+"-edited.pdf";
   $("svon").textContent=n;$("svnn").textContent=nn;
   $("svnote").textContent=window.showSaveFilePicker?"عند «الملف الحالي» هتختاري نفس الملف في النافذة وتأكدي الاستبدال.":"المتصفح ده مش بيكتب فوق الملف مباشرة، فهينزّل بنفس الاسم وتستبدليه بإيدك.";
-  stReset();$("svd").classList.add("on");
+  stUi();$("svd").classList.add("on");
 }
 $("bs").onclick=openSv;
 $("svo").onclick=()=>{$("svd").classList.remove("on");save(null,null,"over",readStamp())};
 $("svn").onclick=()=>{$("svd").classList.remove("on");save(null,null,null,readStamp())};
-$("stwib").onclick=()=>$("stwif").click();
-$("stwix").onclick=()=>{stImg=null;try{localStorage.removeItem(STI)}catch(e){}stImgUi()};
-$("stwif").onchange=async e=>{
-  const f=e.target.files[0];e.target.value="";if(!f)return;
-  try{
-    const bm=await createImageBitmap(f),k=Math.min(1,900/Math.max(bm.width,bm.height)),cv=document.createElement("canvas");
-    cv.width=Math.max(1,Math.round(bm.width*k));cv.height=Math.max(1,Math.round(bm.height*k));cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);
-    stImg=cv.toDataURL("image/png");try{localStorage.setItem(STI,stImg)}catch(x){}
-    $("stw").checked=true;stImgUi();stSum();
-  }catch(x){msg("تعذر قراءة الصورة.")}
-};
-$("svd").addEventListener("change",stSum);$("svd").addEventListener("input",stSum);
+
 $("svc").onclick=()=>$("svd").classList.remove("on");
 $("svd").addEventListener("click",e=>{if(e.target===$("svd"))$("svd").classList.remove("on")});$("bx").onclick=openEx;
 document.addEventListener("keydown",e=>{
