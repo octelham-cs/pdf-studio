@@ -488,6 +488,8 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 .snri.drag{z-index:3}
 .snri.dpb{box-shadow:0 -3px 0 #16a34a}
 .snri.dpa{box-shadow:0 3px 0 #16a34a}
+#snalb{display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap;cursor:pointer}
+#sn{max-width:96vw;flex-wrap:wrap;justify-content:center}
 </style>
 </head>
 <body>
@@ -565,7 +567,7 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 <div class="npa"><button id="npok" class="p">إضافة</button><button id="npno">إلغاء</button></div>
 </div></div>
 <div id="cp"><button id="cpb">✓ إنهاء القص</button></div>
-<div id="sn"><span id="snc"></span><button id="snsave" class="p">📁 احفظي كملف</button><button id="snro" title="رتّبي القصاصات">↕ ترتيب</button><button id="snundo" title="شيلي آخر قصاصة">↩</button><button id="snclr" title="امسحي الكل">🗑</button><button id="snx">✓</button></div>
+<div id="sn"><span id="snc"></span><label id="snalb"><input type="checkbox" id="snal" checked> 📐 محاذاة تلقائية</label><button id="snfit" title="خلّي كل القصاصات بنفس عرض وبداية القصاصة الأولى">📐 وحّدي الكل</button><button id="snsave" class="p">📁 احفظي كملف</button><button id="snro" title="رتّبي القصاصات">↕ ترتيب</button><button id="snundo" title="شيلي آخر قصاصة">↩</button><button id="snclr" title="امسحي الكل">🗑</button><button id="snx">✓</button></div>
 <div id="snr"><div class="npc">
 <h4>↕ ترتيب القصاصات</h4>
 <p style="color:var(--mu);font-size:13px;margin:0 0 8px">اسحبي ⠿ لفوق أو لتحت، أو استخدمي الأسهم. الترتيب هنا هو ترتيب الأسئلة في الملف.</p>
@@ -1543,7 +1545,15 @@ async function flatGet(p){
 /* قصاصات: أجزاء من صفحات كتير → ملف واحد */
 let snips=[];
 function snValid(){return snips.filter(s=>pages.includes(s.p))}
-function addSnip(p,r){snips.push({p,crop:r});msg("اتضافت القصاصة رقم "+snValid().length+".");main();upd()}
+function alignSnip(s){
+  const ref=snValid()[0];
+  if(!ref||ref===s||ref.p.rot!==s.p.rot)return false;
+  s.crop={...s.crop,x:ref.crop.x,w:ref.crop.w};return true;
+}
+function addSnip(p,r){
+  const s={p,crop:r};snips.push(s);
+  const al=$("snal").checked&&alignSnip(s);
+  msg("اتضافت القصاصة رقم "+snValid().length+(al?" (على نفس عرض ومحاذاة القصاصة الأولى)":"")+".");main();upd()}
 function delSnip(n){snips.splice(n,1);main();upd()}
 async function snipSave(mode){
   const L=snValid().map(s=>({...s.p,crop:{...s.crop}}));
@@ -1578,6 +1588,7 @@ $("snm1").onclick=()=>{$("snm").classList.remove("on");snipSave("each")};
 $("snm2").onclick=()=>{$("snm").classList.remove("on");snipSave("pack")};
 $("snmc").onclick=()=>$("snm").classList.remove("on");
 $("snm").addEventListener("click",e=>{if(e.target===$("snm"))$("snm").classList.remove("on")});
+$("snfit").onclick=()=>{let n=0;snValid().forEach(s=>{if(alignSnip(s))n++});msg(n?"اتوحّد عرض ومحاذاة "+n+" قصاصة على القصاصة الأولى.":"مفيش قصاصات تانية تتوحّد.");main();upd()};
 $("snundo").onclick=()=>{if(snips.length){snips.pop();main();upd()}};
 $("snclr").onclick=()=>{if(snips.length&&confirm("تمسحي كل القصاصات ("+snips.length+")؟")){snips=[];main();upd()}};
 $("snx").onclick=()=>{tool="pan";main();upd()};
