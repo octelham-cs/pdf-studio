@@ -618,9 +618,10 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 <div id="stt"><button data-t="h" class="on">ترويسة</button><button data-t="n">ترقيم</button><button data-t="f">تذييل</button><button data-t="w">علامة مائية</button></div>
 <div class="stpn" data-p="h">
 <label class="stsw"><input type="checkbox" id="sthon"><span>تفعيل الترويسة (أعلى كل صفحة)</span></label>
-<input type="text" id="sths" placeholder="اسم المادة">
-<input type="text" id="sthg" placeholder="الصف (مثال: الأول الإعدادي)">
-<input type="text" id="stht" placeholder="اسم المدرس">
+<small class="stl">اكتبي أي كلام في الخانات، وهيظهر في الملف زي ما هو من غير أي كلمة زيادة. املي اللي تحتاجيه بس.</small>
+<input type="text" id="sths" placeholder="الخانة اليمين (مثال: تكنولوجيا المعلومات والاتصالات)">
+<input type="text" id="sthg" placeholder="الخانة اللي في النص (مثال: الصف الأول الإعدادي)">
+<input type="text" id="stht" placeholder="الخانة الشمال (مثال: أ. إلهام)">
 <label class="exl"><input type="checkbox" id="sthsp"> ضيفي مساحة فوق الصفحة (من غير ما تغطي المحتوى)</label>
 </div>
 <div class="stpn" data-p="n">
@@ -1524,7 +1525,7 @@ async function applyStamp(out,o){
   const pgs=out.getPages(),N=pgs.length,cache=new Map();
   const toAr=s=>o.na?String(s).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]):String(s);
   const img=async(key,mk)=>{if(!cache.has(key)){const t=await mk();cache.set(key,{e:await out.embedPng(t.b),w:t.w,h:t.h})}return cache.get(key)};
-  const HH=34,hparts=o.h?[o.hs&&"المادة: "+o.hs,o.hg&&"الصف: "+o.hg,o.ht&&"المدرس: "+o.ht].filter(Boolean):[];
+  const HH=34,hparts=o.h?[o.hs,o.hg,o.ht].filter(Boolean):[];
   for(let i=0;i<N;i++){
     const pg=pgs[i],a0=((pg.getRotation().angle%360)+360)%360;
     if(o.h&&o.hp){
