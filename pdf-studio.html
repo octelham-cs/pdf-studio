@@ -490,6 +490,18 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 .snri.dpa{box-shadow:0 3px 0 #16a34a}
 #snalb{display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap;cursor:pointer}
 #sn{max-width:96vw;flex-wrap:wrap;justify-content:center}
+#mgd{display:none;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:14px}
+#mgd.on{display:flex}
+#mgd .npc{max-height:92vh;overflow:auto;text-align:right;width:min(520px,100%)}
+#mgl{display:flex;flex-direction:column;gap:8px;margin:10px 0;max-height:38vh;overflow:auto}
+.mgr{display:flex;align-items:center;gap:8px;border:1px solid var(--bd);border-radius:12px;padding:6px 8px;background:var(--bg)}
+.mgr b{background:#16a34a;color:#fff;border-radius:50%;min-width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:13px}
+.mgt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mgt input,.mgi{padding:7px 9px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px;width:100%;box-sizing:border-box}
+.mgi{margin-top:6px}
+.mgt small{color:var(--mu);font-size:11px;direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mgr button{border:0;border-radius:10px;padding:6px 9px;background:var(--sh);color:var(--tx)}
+.mgr button:disabled{opacity:.3}
 </style>
 </head>
 <body>
@@ -509,6 +521,7 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 <div id="more">
 <section><h4>الصفحات</h4><div class="mg">
 <button id="la"><b>➕</b><small>إضافة / دمج</small></button>
+<button id="bmg"><b>📚</b><small>دمج ملفات</small></button>
 <button id="bb"><b>⬜</b><small>صفحة جديدة</small></button>
 <button id="bi"><b>🖼</b><small>من صور</small></button>
 <button id="bmu"><b>⬆</b><small>نقل لفوق</small></button>
@@ -568,6 +581,18 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 </div></div>
 <div id="cp"><button id="cpb">✓ إنهاء القص</button></div>
 <div id="sn"><span id="snc"></span><label id="snalb"><input type="checkbox" id="snal" checked> 📐 محاذاة تلقائية</label><button id="snfit" title="خلّي كل القصاصات بنفس عرض وبداية القصاصة الأولى">📐 وحّدي الكل</button><button id="snsave" class="p">📁 احفظي كملف</button><button id="snro" title="رتّبي القصاصات">↕ ترتيب</button><button id="snundo" title="شيلي آخر قصاصة">↩</button><button id="snclr" title="امسحي الكل">🗑</button><button id="snx">✓</button></div>
+<div id="mgd"><div class="npc">
+<h4>📚 دمج ملفات في ملف واحد</h4>
+<input type="file" id="mgf" accept="application/pdf,.pdf" multiple class="fi">
+<button id="mgaf" class="p" style="width:100%">➕ أضيفي ملفات (ممكن أكتر من واحد)</button>
+<div id="mgl"></div>
+<label class="exl"><input type="checkbox" id="mgc" checked> صفحة غلاف/فاصل قبل كل ملف (بعنوانه)</label>
+<label class="exl"><input type="checkbox" id="mgm"> غلاف رئيسي في أول الملف</label>
+<input type="text" id="mgmt" class="mgi" placeholder="عنوان الغلاف الرئيسي (مثال: ملزمة الحاسب الآلي)">
+<input type="text" id="mgms" class="mgi" placeholder="سطر تحته (مثال: أ. إلهام — الفصل الدراسي الأول)">
+<label class="exl" id="mgapw"><input type="checkbox" id="mgap" checked> أضيفيهم في آخر الملف المفتوح (لو مش متعلّمة، هيبدأ ملف جديد)</label>
+<div class="npa exa"><button id="mggo" class="p">📚 ادمجي</button><button id="mgx">إلغاء</button></div>
+</div></div>
 <div id="snr"><div class="npc">
 <h4>↕ ترتيب القصاصات</h4>
 <p style="color:var(--mu);font-size:13px;margin:0 0 8px">اسحبي ⠿ لفوق أو لتحت، أو استخدمي الأسهم. الترتيب هنا هو ترتيب الأسئلة في الملف.</p>
@@ -1534,6 +1559,89 @@ $("snrl").addEventListener("pointerdown",e=>{
   };
   h.addEventListener("pointermove",mv);h.addEventListener("pointerup",up);h.addEventListener("pointercancel",up);
 });
+
+/* دمج ملفات مع أغلفة وفواصل */
+let mgL=[];
+const MGK="ps_merge";
+function mgLoad(){try{return JSON.parse(localStorage.getItem(MGK))||{}}catch(e){return{}}}
+const mgName=n=>String(n||"").replace(/\.pdf$/i,"").replace(/[_]+/g," ").trim();
+function mgRows(){
+  const L=$("mgl");L.innerHTML="";
+  if(!mgL.length){L.innerHTML='<p style="color:var(--mu);font-size:13px;margin:6px 0">لسه مفيش ملفات. دوسي «أضيفي ملفات».</p>'}
+  mgL.forEach((it,i)=>{
+    const r=document.createElement("div");r.className="mgr";
+    const n=document.createElement("b");n.textContent=i+1;
+    const t=document.createElement("input");t.type="text";t.value=it.title;t.placeholder="عنوان الغلاف";t.oninput=()=>{it.title=t.value};
+    const s=document.createElement("small");s.textContent=it.f.name;
+    const mk=(txt,fn,dis)=>{const b=document.createElement("button");b.textContent=txt;b.disabled=!!dis;b.onclick=fn;return b};
+    const w=document.createElement("div");w.className="mgt";w.append(t,s);
+    r.append(n,w,mk("▲",()=>{[mgL[i-1],mgL[i]]=[mgL[i],mgL[i-1]];mgRows()},i===0),mk("▼",()=>{[mgL[i+1],mgL[i]]=[mgL[i],mgL[i+1]];mgRows()},i===mgL.length-1),mk("✕",()=>{mgL.splice(i,1);mgRows()}));
+    L.append(r);
+  });
+  $("mggo").disabled=!mgL.length;
+}
+function mgOpen(){
+  const o=mgLoad(),has=pages.length>0;
+  mgL=[];
+  $("mgc").checked=o.c!==false;$("mgm").checked=!!o.m;$("mgmt").value=o.mt||"";$("mgms").value=o.ms||"";
+  $("mgapw").style.display=has?"":"none";$("mgap").checked=has;
+  mgRows();$("mgd").classList.add("on");
+}
+async function mgCover(title,sub,w,h,big){
+  const S=2,cv=document.createElement("canvas"),g=cv.getContext("2d"),fam=RTF();
+  cv.width=Math.round(w*S);cv.height=Math.round(h*S);
+  g.fillStyle="#fff";g.fillRect(0,0,cv.width,cv.height);
+  const U=cv.width/595.28,ac="#0f766e";
+  g.fillStyle=ac;g.fillRect(0,0,cv.width,24*U);g.fillRect(0,cv.height-24*U,cv.width,24*U);
+  g.textAlign="center";g.textBaseline="alphabetic";g.direction="rtl";
+  const wrap=(txt,px,bold,maxW)=>{
+    g.font=(bold?"700 ":"400 ")+px+"px "+fam;
+    const words=String(txt).split(/\s+/).filter(Boolean),lines=[];let cur="";
+    for(const wd of words){const t=cur?cur+" "+wd:wd;if(g.measureText(t).width>maxW&&cur){lines.push(cur);cur=wd}else cur=t}
+    if(cur)lines.push(cur);return lines;
+  };
+  const tpx=(big?46:38)*U,spx=(big?22:18)*U,maxW=cv.width*.78;
+  const tl=wrap(title||"",tpx,true,maxW),sl=sub?wrap(sub,spx,false,maxW):[];
+  const lh=tpx*1.35,sh=spx*1.5,tot=tl.length*lh+(sl.length?sh*sl.length+tpx*.6:0);
+  let y=(cv.height-tot)/2+tpx;
+  g.fillStyle="#111827";g.font="700 "+tpx+"px "+fam;
+  tl.forEach(t=>{g.fillText(t,cv.width/2,y);y+=lh});
+  g.fillStyle=ac;g.fillRect(cv.width/2-60*U,y-lh*.55,120*U,3*U);
+  if(sl.length){y+=tpx*.35;g.fillStyle="#4b5563";g.font="400 "+spx+"px "+fam;sl.forEach(t=>{g.fillText(t,cv.width/2,y);y+=sh})}
+  const blob=await new Promise(r=>cv.toBlob(r,"image/png"));
+  const d=await PDFLib.PDFDocument.create(),pg=d.addPage([w,h]),im=await d.embedPng(new Uint8Array(await blob.arrayBuffer()));
+  pg.drawImage(im,{x:0,y:0,width:w,height:h});
+  return new File([await d.save()],"غلاف.pdf",{type:"application/pdf"});
+}
+async function mgSize(f){
+  try{const d=await PDFLib.PDFDocument.load(new Uint8Array(await f.arrayBuffer()),{ignoreEncryption:true});const s=d.getPage(0).getSize();return[s.width,s.height]}catch(e){return[595.28,841.89]}
+}
+async function mgGo(){
+  if(!mgL.length)return;
+  const cov=$("mgc").checked,mc=$("mgm").checked,mt=$("mgmt").value.trim(),ms=$("mgms").value.trim(),app=$("mgapw").style.display!=="none"&&$("mgap").checked;
+  if(!app&&pages.length&&!confirm("ده هيقفل الملف الحالي ويبدأ ملف جديد من الدمج. التعديلات اللي ما اتحفظتش هتضيع. تكملي؟"))return;
+  try{localStorage.setItem(MGK,JSON.stringify({c:cov,m:mc,mt,ms}))}catch(e){}
+  $("mgd").classList.remove("on");busy("جاري تجهيز الدمج…");
+  try{
+    const items=mgL.slice(),files=[],sz=[];
+    for(const it of items)sz.push(await mgSize(it.f));
+    if(mc)files.push(await mgCover(mt||"ملزمة",ms,sz[0][0],sz[0][1],true));
+    for(let i=0;i<items.length;i++){
+      if(cov)files.push(await mgCover(items[i].title||mgName(items[i].f.name),"",sz[i][0],sz[i][1],false));
+      files.push(items[i].f);
+    }
+    if(app)cur=pages.length-1;
+    await addFiles(files,!app);
+    if(!app&&docs[0])docs[0].name=(mt||"ملزمة-مدموجة")+".pdf";
+    msg("تم دمج "+items.length+" ملف"+(cov||mc?" مع الأغلفة":"")+". الإجمالي "+pages.length+" صفحة.");
+  }catch(e){msg("حصل خطأ في الدمج: "+(e&&e.message||e))}finally{busy(false)}
+}
+$("bmg").onclick=mgOpen;
+$("mgaf").onclick=()=>$("mgf").click();
+$("mgf").onchange=e=>{for(const f of e.target.files)mgL.push({f,title:mgName(f.name)});e.target.value="";mgRows()};
+$("mgx").onclick=()=>$("mgd").classList.remove("on");
+$("mggo").onclick=mgGo;
+$("mgd").addEventListener("click",e=>{if(e.target===$("mgd"))$("mgd").classList.remove("on")});
 const FLC=new Map();let FLB=0;
 async function flatGet(p){
   const S=p.cl?2:2.5,key=bgpk(p)+"|"+S+"|"+JSON.stringify([p.rects,p.ink,p.crop]);
