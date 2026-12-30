@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>PDF Studio – محرر PDF</title>
 <meta name="claude:search" content="PDF Studio is an Arabic PDF editor that runs in the browser. You open a PDF, see page thumbnails, delete, rotate, drag to reorder, merge or insert other PDFs, and cover text, logos or parts of a page with white rectangles, with undo and redo and a preview before saving. Files stay on your device. Similar to simple online PDF editors.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&family=Almarai:wght@400;700&family=Noto+Kufi+Arabic:wght@400;700&family=Amiri:wght@400;700&display=swap">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#f4f6f7;--pn:#fff;--tx:#17262b;--mu:#5d6f75;--ac:#0f766e;--ac2:#fff;--bd:#d5dde0;--sh:#e3e9eb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -529,6 +529,9 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 #stsm{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;border:1px solid var(--bd);border-radius:12px;font-size:14px}
 #stsmt{flex:1}
 #stsm button{border:0;border-radius:10px;padding:6px 12px;background:var(--sh);color:var(--tx)}
+.stsy{border-top:1px dashed var(--bd);padding-top:8px;margin-top:4px;display:flex;flex-direction:column;gap:8px}
+.stpn input[type=color]{width:46px;height:32px;padding:0;border:1px solid var(--bd);border-radius:8px;background:transparent}
+.stf2 input[type=range]{accent-color:var(--ac)}
 </style>
 </head>
 <body>
@@ -623,6 +626,12 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 <input type="text" id="sthg" placeholder="الخانة اللي في النص (مثال: الصف الأول الإعدادي)">
 <input type="text" id="stht" placeholder="الخانة الشمال (مثال: أ. إلهام)">
 <label class="exl"><input type="checkbox" id="sthsp"> ضيفي مساحة فوق الصفحة (من غير ما تغطي المحتوى)</label>
+<div class="stsy"><div class="stl">🎨 شكل الخط</div>
+<div class="stf2"><span>الحجم <b id="sthzv"></b></span><input type="range" id="sthz" min="8" max="36" step="1"></div>
+<div class="stf2"><span>اللون</span><input type="color" id="sthc"></div>
+<div class="stf2"><span>نوع الخط</span><select id="sthf"><option value="c">كايرو (حديث)</option><option value="t">تجوال</option><option value="m">المراعي</option><option value="k">نوتو كوفي</option><option value="a">أميري (نسخ تقليدي)</option><option value="s">تاهوما (عادي)</option></select></div>
+<label class="exl"><input type="checkbox" id="sthb"> خط عريض</label>
+<label class="exl"><input type="checkbox" id="sthl"> خط رفيع تحت الترويسة</label></div>
 </div>
 <div class="stpn" data-p="n">
 <label class="stsw"><input type="checkbox" id="stnon"><span>تفعيل ترقيم الصفحات</span></label>
@@ -630,10 +639,20 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 <div class="stf2"><span>المكان</span><select id="stnp"><option value="bc">أسفل الوسط</option><option value="br">أسفل اليمين</option><option value="bl">أسفل اليسار</option><option value="tc">أعلى الوسط</option><option value="tr">أعلى اليمين</option><option value="tl">أعلى اليسار</option></select></div>
 <div class="stf2"><span>يبدأ من</span><input type="number" id="stn0" min="1" value="1"></div>
 <label class="exl"><input type="checkbox" id="stna"> أرقام عربية ١٢٣</label>
+<div class="stsy"><div class="stl">🎨 شكل الخط</div>
+<div class="stf2"><span>الحجم <b id="stnzv"></b></span><input type="range" id="stnz" min="8" max="36" step="1"></div>
+<div class="stf2"><span>اللون</span><input type="color" id="stnc"></div>
+<div class="stf2"><span>نوع الخط</span><select id="stnf2"><option value="c">كايرو (حديث)</option><option value="t">تجوال</option><option value="m">المراعي</option><option value="k">نوتو كوفي</option><option value="a">أميري (نسخ تقليدي)</option><option value="s">تاهوما (عادي)</option></select></div>
+<label class="exl"><input type="checkbox" id="stnb"> خط عريض</label></div>
 </div>
 <div class="stpn" data-p="f">
 <label class="stsw"><input type="checkbox" id="stfon"><span>تفعيل التذييل (أسفل كل صفحة)</span></label>
 <input type="text" id="stft" placeholder="مثال: أ. إلهام — حاسب آلي">
+<div class="stsy"><div class="stl">🎨 شكل الخط</div>
+<div class="stf2"><span>الحجم <b id="stfzv"></b></span><input type="range" id="stfz" min="8" max="36" step="1"></div>
+<div class="stf2"><span>اللون</span><input type="color" id="stfc"></div>
+<div class="stf2"><span>نوع الخط</span><select id="stff"><option value="c">كايرو (حديث)</option><option value="t">تجوال</option><option value="m">المراعي</option><option value="k">نوتو كوفي</option><option value="a">أميري (نسخ تقليدي)</option><option value="s">تاهوما (عادي)</option></select></div>
+<label class="exl"><input type="checkbox" id="stfb"> خط عريض</label></div>
 </div>
 <div class="stpn" data-p="w">
 <label class="stsw"><input type="checkbox" id="stwon"><span>تفعيل العلامة المائية</span></label>
@@ -1422,7 +1441,9 @@ let stImg=null,stWt="t",stM="d",stTk=0,stTm=0;
 const STI="ps_stamp_img",stNm={h:"ترويسة",n:"ترقيم",f:"تذييل",w:"علامة مائية"},stOn={h:"sthon",n:"stnon",f:"stfon",w:"stwon"},stCol={g:"#6b7280",r:"#dc2626",b:"#2563eb",k:"#111827"};
 function stCfg(){
   const g=i=>$(i).value.trim();
-  const o={h:$("sthon").checked&&(g("sths")+g("sthg")+g("stht"))!=="",hs:g("sths"),hg:g("sthg"),ht:g("stht"),hp:$("sthsp").checked,
+  const o={h:$("sthon").checked&&(g("sths")+g("sthg")+g("stht"))!=="",hs:g("sths"),hg:g("sthg"),ht:g("stht"),hp:$("sthsp").checked,hz:+$("sthz").value||15,hc:$("sthc").value,hf:$("sthf").value,hb:$("sthb").checked,hl:$("sthl").checked,
+    fz:+$("stfz").value||11,fc:$("stfc").value,ff:$("stff").value,fb:$("stfb").checked,
+    nz:+$("stnz").value||12,nc:$("stnc").value,nfn:$("stnf2").value,nb:$("stnb").checked,
     n:$("stnon").checked,nf:$("stnf").value,np:$("stnp").value,n0:Math.max(1,parseInt($("stn0").value)||1),na:$("stna").checked,
     f:$("stfon").checked&&g("stft")!=="",ft:g("stft"),
     w:false,wm:stM,wsz:$("stwsz").value,wo:+$("stwo").value||15,wc:$("stwc").value,wt:g("stwt"),wi:stWt==="i"?stImg:null};
@@ -1438,14 +1459,14 @@ function stSumTxt(){
 function stUi(){
   const o=stCfg();
   document.querySelectorAll("#stt button").forEach(b=>b.classList.toggle("dot",!!o[b.dataset.t]));
-  $("stwov").textContent=o.wo+"%";
+  $("stwov").textContent=o.wo+"%";$("sthzv").textContent=o.hz;$("stfzv").textContent=o.fz;$("stnzv").textContent=o.nz;
   document.querySelectorAll("#stwtp button").forEach(b=>b.classList.toggle("a",b.dataset.wt===stWt));
   document.querySelectorAll("#stwmm button").forEach(b=>b.classList.toggle("a",b.dataset.m===stM));
   $("stwtx").style.display=stWt==="t"?"":"none";$("stwim").style.display=stWt==="i"?"":"none";
   $("stwin").textContent=stImg?"✓ صورة محددة":"لسه ما اخترتيش صورة";$("stwix").style.display=stImg?"":"none";
   $("stsmt").textContent=stSumTxt();$("stsmx").style.display=stAct(o)?"":"none";
   $("stnote").textContent=stAct(o)?"":"فعّلي أي جزء وهتشوفي شكله في المعاينة. أي تعديل في جزء بيفعّله لوحده.";
-  try{localStorage.setItem(STK,JSON.stringify({hs:o.hs,hg:o.hg,ht:o.ht,hp:o.hp,nf:o.nf,np:o.np,n0:o.n0,na:o.na,ft:o.ft,wt:o.wt,wm:o.wm,wsz:o.wsz,wo:o.wo,wc:o.wc,wtp:stWt}))}catch(e){}
+  try{localStorage.setItem(STK,JSON.stringify({hz:o.hz,hc:o.hc,hf:o.hf,hb:o.hb,hl:o.hl,fz:o.fz,fc:o.fc,ff:o.ff,fb:o.fb,nz:o.nz,nc:o.nc,nfn:o.nfn,nb:o.nb,hs:o.hs,hg:o.hg,ht:o.ht,hp:o.hp,nf:o.nf,np:o.np,n0:o.n0,na:o.na,ft:o.ft,wt:o.wt,wm:o.wm,wsz:o.wsz,wo:o.wo,wc:o.wc,wtp:stWt}))}catch(e){}
 }
 function stTab(t){
   document.querySelectorAll("#stt button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
@@ -1477,6 +1498,9 @@ function stInit(){
   stM=o.wm||"d";stWt=o.wtp==="i"?"i":"t";
   $("sths").value=o.hs||"";$("sthg").value=o.hg||"";$("stht").value=o.ht||"";$("sthsp").checked=o.hp!==false;
   $("stnf").value=o.nf||"n";$("stnp").value=o.np||"bc";$("stn0").value=o.n0||1;$("stna").checked=!!o.na;
+  $("sthz").value=o.hz||15;$("sthc").value=o.hc||"#1f2937";$("sthf").value=o.hf||"c";$("sthb").checked=o.hb!==false;$("sthl").checked=o.hl!==false;
+  $("stfz").value=o.fz||11;$("stfc").value=o.fc||"#4b5563";$("stff").value=o.ff||"c";$("stfb").checked=!!o.fb;
+  $("stnz").value=o.nz||12;$("stnc").value=o.nc||"#374151";$("stnf2").value=o.nfn||"c";$("stnb").checked=o.nb!==false;
   $("stft").value=o.ft||"";$("stwt").value=o.wt||"";$("stwsz").value=o.wsz||"35";$("stwo").value=o.wo||20;$("stwc").value=o.wc||"g";
   stTab("w");stUi();
 }
@@ -1508,8 +1532,12 @@ $("stok").onclick=()=>{stClose();const o=stCfg();if(stAct(o))msg("الختم م�
 $("bst").onclick=stOpen;$("stsme").onclick=stOpen;
 $("stp2").addEventListener("click",e=>{if(e.target===$("stp2"))stClose()});
 
-async function stTxt(text,px,color,bold){
-  const S=3,cv=document.createElement("canvas"),g=cv.getContext("2d"),fam=RTF(),f=(bold?"700 ":"400 ")+px*S+"px "+fam;
+const STF={c:"Cairo",t:"Tajawal",a:"Amiri",k:"Noto Kufi Arabic",m:"Almarai",s:"Tahoma"};
+const stFam=k=>STF[k]&&k!=="c"?'"'+STF[k]+'",'+RTF():RTF();
+async function stFont(fam,bold){try{await document.fonts.load((bold?"700 ":"400 ")+"20px "+fam,"أبجد abc")}catch(e){}}
+async function stTxt(text,px,color,bold,fk){
+  const S=3,cv=document.createElement("canvas"),g=cv.getContext("2d"),fam=stFam(fk),f=(bold?"700 ":"400 ")+px*S+"px "+fam;
+  await stFont(fam,bold);
   g.font=f;const w=Math.ceil(g.measureText(text).width)+8*S,h=Math.ceil(px*S*1.5);
   cv.width=w;cv.height=h;g.font=f;g.fillStyle=color;g.textBaseline="middle";
   const rtl=/[\u0590-\u08FF]/.test(text);g.direction=rtl?"rtl":"ltr";g.textAlign=rtl?"right":"left";
@@ -1517,12 +1545,28 @@ async function stTxt(text,px,color,bold){
   const b=await new Promise(r=>cv.toBlob(r,"image/png"));
   return{b:new Uint8Array(await b.arrayBuffer()),w:w/S,h:h/S};
 }
-async function stHead(parts,VW,hh,opaque){
-  const S=3,cv=document.createElement("canvas"),g=cv.getContext("2d"),fam=RTF();
+async function stHead(parts,VW,hh,opaque,sy){
+  const S=3,cv=document.createElement("canvas"),g=cv.getContext("2d"),fam=stFam(sy.f);
+  await stFont(fam,sy.b);
   cv.width=Math.round(VW*S);cv.height=Math.round(hh*S);
   if(opaque){g.fillStyle="#fff";g.fillRect(0,0,cv.width,cv.height)}
-  g.font="700 "+15*S+"px "+fam;g.fillStyle="#1f2937";g.textBaseline="middle";g.direction="rtl";
-  const M=24*S,y=hh*S*.5,n=parts.length;
+  g.fillStyle=sy.c;g.textBaseline="middle";g.direction="rtl";
+  const M=24*S,y=hh*S*.5,n=parts.length,G=14*S;
+  let zz=sy.z*S;
+  for(let k=0;k<40;k++){
+    g.font=(sy.b?"700 ":"400 ")+zz+"px "+fam;
+    const ws=parts.map(t=>g.measureText(t).width),W=cv.width;
+    let ok=true;
+    if(n===1)ok=ws[0]<=W-2*M;
+    else{
+      const r0=W-M-ws[0],l1=M+ws[n-1];
+      ok=r0>l1+G;
+      if(ok&&n===3){const c0=W/2-ws[1]/2,c1=W/2+ws[1]/2;ok=c0>l1+G&&c1<r0-G}
+    }
+    if(ok||zz<=8*S)break;
+    zz*=.94;
+  }
+  g.font=(sy.b?"700 ":"400 ")+zz+"px "+fam;
   parts.forEach((t,i)=>{
     const rtl=/[\u0590-\u08FF]/.test(t);g.direction=rtl?"rtl":"ltr";
     if(n===1){g.textAlign="center";g.fillText(t,cv.width/2,y)}
@@ -1530,7 +1574,7 @@ async function stHead(parts,VW,hh,opaque){
     else if(i===n-1){g.textAlign="left";g.fillText(t,M,y)}
     else{g.textAlign="center";g.fillText(t,cv.width/2,y)}
   });
-  g.fillStyle="#9ca3af";g.fillRect(M,cv.height-S*1.5,cv.width-2*M,S);
+  if(sy.l){g.fillStyle="#9ca3af";g.fillRect(M,cv.height-S*1.5,cv.width-2*M,S)}
   const b=await new Promise(r=>cv.toBlob(r,"image/png"));
   return{b:new Uint8Array(await b.arrayBuffer()),w:VW,h:hh};
 }
@@ -1538,7 +1582,7 @@ async function applyStamp(out,o){
   const pgs=out.getPages(),N=pgs.length,cache=new Map();
   const toAr=s=>o.na?String(s).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]):String(s);
   const img=async(key,mk)=>{if(!cache.has(key)){const t=await mk();cache.set(key,{e:await out.embedPng(t.b),w:t.w,h:t.h})}return cache.get(key)};
-  const HH=34,hparts=o.h?[o.hs,o.hg,o.ht].filter(Boolean):[];
+  const HH=Math.max(34,Math.round((+o.hz||15)*2.1+8)),hsy={z:+o.hz||15,c:o.hc||"#1f2937",f:o.hf||"c",b:o.hb!==false,l:o.hl!==false},hparts=o.h?[o.hs,o.hg,o.ht].filter(Boolean):[];
   for(let i=0;i<N;i++){
     const pg=pgs[i],a0=((pg.getRotation().angle%360)+360)%360;
     if(o.h&&o.hp){
@@ -1555,17 +1599,17 @@ async function applyStamp(out,o){
     };
     const M=24;
     if(o.h){
-      const hi=await img("h|"+hparts.join("|")+"|"+Math.round(VW)+"|"+(o.hp?1:0),()=>stHead(hparts,VW,HH,!o.hp));
+      const hi=await img("h|"+hparts.join("|")+"|"+Math.round(VW)+"|"+(o.hp?1:0)+"|"+JSON.stringify(hsy),()=>stHead(hparts,VW,HH,!o.hp,hsy));
       await place(hi,0,VH-HH,0,1);
     }
     if(o.f){
-      const im=await img("f|"+o.ft,()=>stTxt(o.ft,11,"#4b5563",false));
+      const im=await img("f|"+o.ft+"|"+[o.fz,o.fc,o.ff,o.fb].join(),()=>stTxt(o.ft,+o.fz||11,o.fc||"#4b5563",!!o.fb,o.ff));
       const up=o.n&&o.np==="bc"?16:0;
       await place(im,(VW-im.w)/2,14+up,0,1);
     }
     if(o.n){
       const num=i+o.n0,s=o.nf==="n"?toAr(num):o.nf==="nn"?toAr(num)+" / "+toAr(N+o.n0-1):o.nf==="p"?"صفحة "+toAr(num):"صفحة "+toAr(num)+" من "+toAr(N+o.n0-1);
-      const im=await img("n|"+s,()=>stTxt(s,12,"#374151",true));
+      const im=await img("n|"+s+"|"+[o.nz,o.nc,o.nfn,o.nb].join(),()=>stTxt(s,+o.nz||12,o.nc||"#374151",o.nb!==false,o.nfn));
       const col=o.np.slice(1),row=o.np[0],vy=row==="b"?14:VH-M-im.h+6;
       const vx=col==="c"?(VW-im.w)/2:col==="r"?VW-M-im.w:M;
       await place(im,vx,vy,0,1);
