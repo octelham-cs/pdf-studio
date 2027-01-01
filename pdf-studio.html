@@ -534,6 +534,16 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 .stf2 input[type=range]{accent-color:var(--ac)}
 .cov.nbx{background:transparent;outline:1px dashed #0f766e}
 .cov.nbx.sel{outline:2px solid #0f766e;box-shadow:0 0 0 3px rgba(15,118,110,.25)}
+#fpd{display:none;position:fixed;inset:0;z-index:60;background:#1f2937;flex-direction:column}
+#fpd.on{display:flex}
+.fph{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#111827;color:#fff;flex-wrap:wrap}
+.fph b{flex:1;min-width:120px}.fph span{font-size:12px;opacity:.8}
+.fph button,.fpf button{padding:8px 12px;border:0;border-radius:10px;background:#0d9488;color:#fff;font:inherit;cursor:pointer}
+.fph button:last-child{background:#dc2626}.fph #fpsv{background:#16a34a}
+#fpb{flex:1;min-height:0;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:8px}
+#fpc{background:#fff;box-shadow:0 2px 14px #0008;max-width:none}
+.fpf{display:flex;align-items:center;justify-content:center;gap:18px;padding:8px;background:#111827;color:#fff}
+.fpf button:disabled{opacity:.4}
 </style>
 </head>
 <body>
@@ -673,6 +683,7 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 </div></div>
 <div class="npa exa"><button id="stok" class="p">✓ تم</button><button id="stoff">إيقاف الكل</button></div>
 </div></div>
+<div id="fpd"><div class="fph"><b>👁 المعاينة النهائية</b><span id="fps"></span><button id="fpst">🏷 ختم</button><button id="fpr">🔄 تحديث</button><button id="fpsv">💾 حفظ</button><button id="fpcl">✕</button></div><div id="fpb"><canvas id="fpc"></canvas></div><div class="fpf"><button id="fpx">التالي ⏭</button><b id="fpn"></b><button id="fpp">⏮ السابق</button></div></div>
 <div id="mgd"><div class="npc">
 <h4>📚 دمج ملفات في ملف واحد</h4>
 <input type="file" id="mgf" accept="application/pdf,.pdf" multiple class="fi">
@@ -1854,6 +1865,46 @@ $("mggo").onclick=mgGo;
 $("mgd").addEventListener("click",e=>{if(e.target===$("mgd"))$("mgd").classList.remove("on")});
 stInit();
 $("bat").onclick=()=>{if(!pages.length)return;addTx=true;tool="cover";prev=false;main();upd();msg("ارسمي مربع في المكان اللي عاوزة تكتبي فيه، وبعدين اكتبي النص.")};
+
+let fpDoc=null,fpN=1,fpK=0;
+async function fpBuild(){
+  const k=++fpK;msg("جاري تجهيز المعاينة النهائية…");busy("جاري تجهيز المعاينة النهائية…");
+  try{
+    const {out}=await buildOut(pages,readStamp());
+    const bytes=await out.save();
+    const d=await pdfjsLib.getDocument({data:bytes}).promise;
+    if(k!==fpK)return;
+    fpDoc=d;fpN=Math.min(Math.max(1,fpN),d.numPages);
+  }catch(e){fpDoc=null;msg("تعذر تجهيز المعاينة: "+(e&&e.message||e))}finally{busy(false)}
+  await fpShow();
+}
+async function fpShow(){
+  const cv=$("fpc");if(!fpDoc)return;
+  const k=++fpK;
+  const pj=await fpDoc.getPage(fpN),v0=pj.getViewport({scale:1}),box=$("fpb");
+  const W=Math.max(200,box.clientWidth-16),H=Math.max(200,box.clientHeight-16);
+  const fit=Math.min(W/v0.width,H/v0.height),q=window.devicePixelRatio>1?2:1.5,vp=pj.getViewport({scale:fit*q});
+  const c=document.createElement("canvas");c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
+  await pj.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+  if(k!==fpK)return;
+  cv.width=c.width;cv.height=c.height;cv.style.width=Math.floor(vp.width/q)+"px";
+  cv.getContext("2d").drawImage(c,0,0);
+  $("fpn").textContent=fpN+" / "+fpDoc.numPages;
+  $("fpp").disabled=fpN<=1;$("fpx").disabled=fpN>=fpDoc.numPages;
+  const o=readStamp();$("fps").textContent=o?stSumTxt():"بدون ختم";
+}
+function fpOpen(){
+  if(!pages.length)return;
+  fpN=Math.min(cur+1,pages.length);fpDoc=null;$("fpd").classList.add("on");fpBuild();
+}
+$("fpcl").onclick=()=>{$("fpd").classList.remove("on");fpDoc=null;fpK++};
+$("fpp").onclick=()=>{if(fpN>1){fpN--;fpShow()}};
+$("fpx").onclick=()=>{if(fpDoc&&fpN<fpDoc.numPages){fpN++;fpShow()}};
+$("fpr").onclick=fpBuild;
+$("fpst").onclick=()=>{$("fpd").classList.remove("on");stOpen()};
+$("fpsv").onclick=()=>{$("fpd").classList.remove("on");openSv()};
+window.addEventListener("resize",()=>{if($("fpd").classList.contains("on")&&fpDoc)fpShow()});
+document.addEventListener("keydown",e=>{if(!$("fpd").classList.contains("on"))return;if(e.key==="Escape")$("fpcl").click();else if(e.key==="ArrowLeft")$("fpx").click();else if(e.key==="ArrowRight")$("fpp").click()});
 const FLC=new Map();let FLB=0;
 async function flatGet(p){
   const S=p.cl?2:2.5,key=bgpk(p)+"|"+S+"|"+JSON.stringify([p.rects,p.ink,p.crop]);
@@ -2169,19 +2220,7 @@ function del(){
 }
 function rot(dir){const ix=idxs();commit(()=>ix.forEach(i=>pages[i].rot=(pages[i].rot+dir+4)%4))}
 
-async function save(list,suf,mode,stamp){
-  list=list||pages;
-  if(!list.length)return;
-  let fh=null;
-  if(mode==="over"&&window.showSaveFilePicker){
-    fh=docs[0].fh||null;
-    try{
-      if(fh&&(await fh.queryPermission({mode:"readwrite"}))!=="granted"&&(await fh.requestPermission({mode:"readwrite"}))!=="granted")fh=null;
-      if(!fh)fh=await showSaveFilePicker({suggestedName:(docs[0].name||"file.pdf"),types:[{description:"PDF",accept:{"application/pdf":[".pdf"]}}]});
-    }catch(e){if(e&&e.name==="AbortError"){msg("تم إلغاء الحفظ.");return}fh=null}
-  }
-  msg("جاري تجهيز الملف…");busy("جاري تجهيز الملف…");
-  try{
+async function buildOut(list,stamp){
     for(const q of list)await ensureBg(q);
     const out=await PDFLib.PDFDocument.create(),libs=new Map();
     let k=0;const flat=q=>!!(q.cl||(secure&&(q.rects.length||q.crop))||q.rects.some(r=>r.t)),nf=list.filter(flat).length;
@@ -2229,6 +2268,22 @@ async function save(list,suf,mode,stamp){
       out.addPage(cp);
     }
     if(stamp){busy("جاري ختم الصفحات…");await applyStamp(out,stamp)}
+    return{out,nf};
+}
+async function save(list,suf,mode,stamp){
+  list=list||pages;
+  if(!list.length)return;
+  let fh=null;
+  if(mode==="over"&&window.showSaveFilePicker){
+    fh=docs[0].fh||null;
+    try{
+      if(fh&&(await fh.queryPermission({mode:"readwrite"}))!=="granted"&&(await fh.requestPermission({mode:"readwrite"}))!=="granted")fh=null;
+      if(!fh)fh=await showSaveFilePicker({suggestedName:(docs[0].name||"file.pdf"),types:[{description:"PDF",accept:{"application/pdf":[".pdf"]}}]});
+    }catch(e){if(e&&e.name==="AbortError"){msg("تم إلغاء الحفظ.");return}fh=null}
+  }
+  msg("جاري تجهيز الملف…");busy("جاري تجهيز الملف…");
+  try{
+    const {out,nf}=await buildOut(list,stamp);
     const bytes=await out.save();
     const name=mode==="over"?(docs[0].name||"file.pdf").replace(/(\.pdf)?$/i,".pdf"):(docs[0].name||"file.pdf").replace(/\.pdf$/i,"")+(suf||"-edited")+".pdf";
     busy("جاري إرسال الملف للتحميل…");
@@ -2248,7 +2303,7 @@ $("bc").onclick=()=>{const w=tool==="crop"&&!prev;tool=w?"pan":"crop";prev=false
 $("bh").onclick=()=>{addTx=false;const w=tool==="cover"&&!prev;tool=w?"pan":"cover";prev=false;main();upd()};$("bf").onclick=()=>{fit="page";main()};
 $("bcc").onclick=()=>{const p=pages[cur];if(p&&p.crop)commit(()=>{p.crop=null})};$("bl").onclick=()=>rot(-1);$("br").onclick=()=>rot(1);
 $("bu").onclick=undo;$("bt").onclick=redo;
-$("bp").onclick=()=>{prev=!prev;main();upd()};
+$("bp").onclick=fpOpen;
 $("bz1").onclick=()=>{z=Math.max(.4,z-.2);main()};$("bz2").onclick=()=>{z=Math.min(3,z+.2);main()};
 function openSv(){
   if(!pages.length)return;
