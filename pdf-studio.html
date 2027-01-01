@@ -532,6 +532,8 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 .stsy{border-top:1px dashed var(--bd);padding-top:8px;margin-top:4px;display:flex;flex-direction:column;gap:8px}
 .stpn input[type=color]{width:46px;height:32px;padding:0;border:1px solid var(--bd);border-radius:8px;background:transparent}
 .stf2 input[type=range]{accent-color:var(--ac)}
+.cov.nbx{background:transparent;outline:1px dashed #0f766e}
+.cov.nbx.sel{outline:2px solid #0f766e;box-shadow:0 0 0 3px rgba(15,118,110,.25)}
 </style>
 </head>
 <body>
@@ -552,6 +554,7 @@ html.tbon #eo{transform:translateX(-50%) translateY(-56px)}
 <section><h4>الصفحات</h4><div class="mg">
 <button id="la"><b>➕</b><small>إضافة / دمج</small></button>
 <button id="bmg"><b>📚</b><small>دمج ملفات</small></button>
+<button id="bat"><b>➕</b><small>إضافة نص</small></button>
 <button id="bst"><b>🏷</b><small>ختم الصفحات</small></button>
 <button id="bb"><b>⬜</b><small>صفحة جديدة</small></button>
 <button id="bi"><b>🖼</b><small>من صور</small></button>
@@ -832,7 +835,9 @@ function bindDraw(ov,p,ic,ih){
       r=rotN(r,(4-p.rot)%4);
       if(tool==="crop"){commit(()=>{p.crop=r});return}
       if(tool==="snip"){addSnip(p,r);return}
+      const mk=addTx&&tool==="cover";if(mk){r.nb=true;addTx=false}
       commit(()=>{p.rects.push(r);sr=p.rects.length-1;srP=p});
+      if(mk)setTimeout(()=>openTx(),60);
     }else if(q.nv){const b=rotN(q.nv,(4-p.rot)%4);commit(()=>{const o=p.rects[q.i];if(o&&o.t)b.t=o.t;p.rects[q.i]=b})}
   };
   ov.onpointercancel=()=>{if(m&&m.g)m.g.remove();m=null};
@@ -925,7 +930,7 @@ async function main(){
   p.rects.forEach((r,k)=>{
     const v=rotN(r,p.rot),d=document.createElement("div");
     d.className="cov"+(prev?"":" e")+(k===sr?" sel":"");d.dataset.k=k;
-    put(d,v);if(prev||r.t)d.style.background=bgFor(p,r);if(r.t)rtCanvas(d,v,cw,ch,r.t);
+    put(d,v);if(r.nb)d.classList.add("nbx");if(prev||r.t)d.style.background=fillFor(p,r);if(r.t)rtCanvas(d,v,cw,ch,r.t);
     if(!prev){
       ["nw","n","ne","e","se","s","sw","w"].forEach(h=>{const x=document.createElement("i");x.className="hd";x.dataset.h=h;d.append(x)});
       const b=document.createElement("button");b.textContent="×";b.title="حذف المستطيل";
@@ -1294,6 +1299,8 @@ function ringColor(im,v){
 async function bgCalc(p,r,k){
   try{BGC.set(k,ringColor(await bgImg(p),rotN(r,p.rot)))}catch(e){BGC.set(k,"#fff")}
 }
+const fillFor=(p,r)=>r.nb?"rgba(0,0,0,0)":bgFor(p,r);
+let addTx=false;
 function bgFor(p,r){
   const k=bgk(p,r),c=BGC.get(k);if(c)return c;
   if(!BGQ.has(k)){BGQ.add(k);bgCalc(p,r,k).then(()=>{BGQ.delete(k);clearTimeout(BGT);BGT=setTimeout(()=>{thumbs();main()},120)})}
@@ -1380,11 +1387,12 @@ async function openTx(){
   const p=pages[cur];if(!p||sr<0||srP!==p||!p.rects[sr])return;
   const r=p.rects[sr],t=r.t||{};
   let str=t.s;
+  if(str==null&&r.nb)str="";
   if(str==null){
     try{const T=await textBoxes(p);str=joinItems(T,T.filter(it=>{const cx=it.full.x+it.full.w/2,cy=it.full.y+it.full.h/2;return cx>r.x&&cx<r.x+r.w&&cy>r.y&&cy<r.y+r.h}))}catch(e){str=""}
   }
   if(t.s==null)str=fixAr(str);
-  const col=t.c||await inkColorOf(p,r);
+  const col=t.c||(r.nb?(()=>{const m=(bgFor(p,r).match(/\d+/g)||[255,255,255]).map(Number);return(.299*m[0]+.587*m[1]+.114*m[2])>140?"#111111":"#ffffff"})():await inkColorOf(p,r));
   let asp=1;try{asp=(await textBoxes(p)).asp||1}catch(e){}
   const v=rotN(r,p.rot),va=p.rot%2?1/asp:asp,ratio=Math.max(.06,Math.min(1,(v.h*va)/Math.max(.01,v.w)));
   const cv=$("txp");cv.width=320;cv.height=Math.max(28,Math.min(130,Math.round(320*ratio)));
@@ -1393,12 +1401,15 @@ async function openTx(){
   $("txdel").style.display=r.t?"":"none";
   $("tx").classList.add("on");txPrev();setTimeout(()=>{$("txa").focus();$("txa").select()},60);
 }
-function closeTx(){$("tx").classList.remove("on");txS=null}
+function closeTx(){
+  const s=txS;$("tx").classList.remove("on");txS=null;
+  if(s&&s.r&&s.r.nb&&!s.r.t&&s.p.rects.includes(s.r))commit(()=>{const i=s.p.rects.indexOf(s.r);if(i>=0){s.p.rects.splice(i,1);sr=-1}});
+}
 function saveTx(){
   if(!txS)return;
   const{p,k}=txS,s=$("txa").value,t={s,c:txS.c,b:$("txb").checked?1:0,z:+$("txz").value/100};
   if(!p.rects[k]){closeTx();return}
-  commit(()=>{const r=p.rects[k];if(s.trim())r.t=t;else delete r.t});
+  commit(()=>{const r=p.rects[k];if(s.trim())r.t=t;else{delete r.t;if(r.nb){p.rects.splice(k,1);sr=-1}}});
   closeTx();
   if(s.trim())msg("اتكتب النص. الصفحة دي هتتحفظ كصورة عشان الكلام القديم يتمسح فعلاً.");
 }
@@ -1842,6 +1853,7 @@ $("mgx").onclick=()=>$("mgd").classList.remove("on");
 $("mggo").onclick=mgGo;
 $("mgd").addEventListener("click",e=>{if(e.target===$("mgd"))$("mgd").classList.remove("on")});
 stInit();
+$("bat").onclick=()=>{if(!pages.length)return;addTx=true;tool="cover";prev=false;main();upd();msg("ارسمي مربع في المكان اللي عاوزة تكتبي فيه، وبعدين اكتبي النص.")};
 const FLC=new Map();let FLB=0;
 async function flatGet(p){
   const S=p.cl?2:2.5,key=bgpk(p)+"|"+S+"|"+JSON.stringify([p.rects,p.ink,p.crop]);
@@ -1908,7 +1920,7 @@ async function flatRender(p,S){
   const cv=document.createElement("canvas");
   await paint(p,cv,S);await ensureBg(p);
   const g=cv.getContext("2d");g.fillStyle="#fff";
-  for(const r of p.rects){const v=rotN(r,p.rot);g.fillStyle=bgFor(p,r);g.fillRect(v.x*cv.width-1,v.y*cv.height-1,v.w*cv.width+2,v.h*cv.height+2);if(r.t)drawRT(g,r.t,v.x*cv.width,v.y*cv.height,v.w*cv.width,v.h*cv.height)}
+  for(const r of p.rects){const v=rotN(r,p.rot);g.fillStyle=fillFor(p,r);g.fillRect(v.x*cv.width-1,v.y*cv.height-1,v.w*cv.width+2,v.h*cv.height+2);if(r.t)drawRT(g,r.t,v.x*cv.width,v.y*cv.height,v.w*cv.width,v.h*cv.height)}
   drawInk(g,p,cv.width,cv.height,true);
   let c2=cv;
   if(p.crop){
@@ -2233,7 +2245,7 @@ $("fo").onchange=e=>{if(e.target.files.length)addFiles([...e.target.files],true)
 $("fa").onchange=e=>{if(e.target.files.length)addFiles([...e.target.files],false);e.target.value=""};
 $("bd").onclick=del;$("bmu").onclick=()=>mv(-1);$("bmd").onclick=()=>mv(1);$("ba").onclick=applyAll;
 $("bc").onclick=()=>{const w=tool==="crop"&&!prev;tool=w?"pan":"crop";prev=false;main();upd()};
-$("bh").onclick=()=>{const w=tool==="cover"&&!prev;tool=w?"pan":"cover";prev=false;main();upd()};$("bf").onclick=()=>{fit="page";main()};
+$("bh").onclick=()=>{addTx=false;const w=tool==="cover"&&!prev;tool=w?"pan":"cover";prev=false;main();upd()};$("bf").onclick=()=>{fit="page";main()};
 $("bcc").onclick=()=>{const p=pages[cur];if(p&&p.crop)commit(()=>{p.crop=null})};$("bl").onclick=()=>rot(-1);$("br").onclick=()=>rot(1);
 $("bu").onclick=undo;$("bt").onclick=redo;
 $("bp").onclick=()=>{prev=!prev;main();upd()};
@@ -5593,7 +5605,7 @@ function host(){
       const sc=Math.min(1600/((x1-x0)*v.width),6000/Math.max(v.width,v.height),5);
       const cv=document.createElement("canvas");await paint(p,cv,sc);
       await ensureBg(p);const g=cv.getContext("2d");g.fillStyle="#fff";
-      for(const r of p.rects||[]){const q=rotN(r,p.rot);g.fillStyle=bgFor(p,r);g.fillRect(q.x*cv.width,q.y*cv.height,q.w*cv.width,q.h*cv.height);if(r.t)drawRT(g,r.t,q.x*cv.width,q.y*cv.height,q.w*cv.width,q.h*cv.height)}
+      for(const r of p.rects||[]){const q=rotN(r,p.rot);g.fillStyle=fillFor(p,r);g.fillRect(q.x*cv.width,q.y*cv.height,q.w*cv.width,q.h*cv.height);if(r.t)drawRT(g,r.t,q.x*cv.width,q.y*cv.height,q.w*cv.width,q.h*cv.height)}
       const fake={rot:p.rot,ink:p.ink||[]},W=cv.width,H=cv.height;
       const tmp=document.createElement("canvas");tmp.width=W;tmp.height=H;drawInk(tmp.getContext("2d"),fake,W,H,false,"h");
       g.globalCompositeOperation="multiply";g.drawImage(tmp,0,0);g.globalCompositeOperation="source-over";drawInk(g,fake,W,H,false,"n");
@@ -5725,7 +5737,7 @@ function host(){
         const cv=document.createElement("canvas");
         await paint(p,cv,Math.min(3,1500/Math.max(v.width,v.height)));
         await ensureBg(p);const g=cv.getContext("2d");g.fillStyle="#fff";
-        for(const r of p.rects){const q=rotN(r,p.rot);g.fillStyle=bgFor(p,r);g.fillRect(q.x*cv.width,q.y*cv.height,q.w*cv.width,q.h*cv.height);if(r.t)drawRT(g,r.t,q.x*cv.width,q.y*cv.height,q.w*cv.width,q.h*cv.height)}
+        for(const r of p.rects){const q=rotN(r,p.rot);g.fillStyle=fillFor(p,r);g.fillRect(q.x*cv.width,q.y*cv.height,q.w*cv.width,q.h*cv.height);if(r.t)drawRT(g,r.t,q.x*cv.width,q.y*cv.height,q.w*cv.width,q.h*cv.height)}
         if(conn===c&&pages[cur]===p){
           lastKey=full;lastInk=JSON.stringify([p.ink||[],nav]);
           c.send({k:"page",key,img:cv.toDataURL("image/jpeg",.82),w:cv.width,h:cv.height,rot:p.rot,ink:p.ink||[],nav,ack:acks.splice(0)});
